@@ -65,3 +65,13 @@ test('guides: bad fields are refused, a good guide renders with one h1', async (
   assert.equal((pg.html.match(/<h1[\s>]/g) || []).length, 1);
   assert.ok(pg.html.includes('<p>2 clues</p>') && pg.html.includes("Today's cryptic clue"));
 });
+
+test('store links carry campaign tags Apple and Google accept', async () => {
+  const { iosUrl, playUrl } = await import('../src/config.mjs');
+  const u = new URL(iosUrl('cryptic', 'guide-a-very-long-guide-slug-that-goes-on-and-on'));
+  assert.equal(u.searchParams.get('pt'), '118712129');
+  assert.ok(u.searchParams.get('ct').startsWith('puzzlerung-') && u.searchParams.get('ct').length <= 40);
+  assert.equal(u.searchParams.get('mt'), '8');
+  const g = new URL(playUrl('logicgrids', 'home'));
+  assert.equal(g.searchParams.get('referrer'), 'utm_source=puzzlerung&utm_medium=web&utm_campaign=home');
+});

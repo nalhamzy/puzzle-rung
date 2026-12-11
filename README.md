@@ -13,7 +13,7 @@ The first idea was hint pages for other companies' daily games. Their terms forb
 ## Commands
 
 ```
-node --test                                  # 17 tests, about 3 s, no network
+node --test                                  # 18 tests, about 3 s, no network
 node src/build.mjs                           # writes dist/ for "now" (04:00 UTC rollover)
 NOW=2027-01-15T05:00:00Z node src/build.mjs  # build as if it were another time
 OUT=some/folder node src/build.mjs           # write somewhere else
@@ -80,7 +80,7 @@ node --test
 | `NODE_VERSION` | `22` |
 | `SITE_URL` | `https://puzzle-rung.onrender.com` (change when a domain is bought) |
 | `GSC_TOKEN` | Search Console HTML-tag token, printed on `/` only |
-| `APPSTORE_PT` | App Store provider token for `ct=` campaign links (optional; links work without it) |
+| `APPSTORE_PT` | App Store provider token for campaign links; defaults to the studio's `118712129` (read in App Store Connect 2026-12-11) |
 
 ## Money and decisions that need the owner
 

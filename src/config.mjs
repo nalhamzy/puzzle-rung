@@ -17,8 +17,9 @@ export const PUBLISH_HOUR_UTC = 4;
 /** Days of future puzzles the page script carries, so "today" is right even if a rebuild is missed. */
 export const UPCOMING_DAYS = 60;
 
-/** App Store provider token for campaign links (App Store Connect → App Analytics → Campaigns). */
-export const APPSTORE_PT = process.env.APPSTORE_PT || '';
+/** App Store provider token for campaign links (App Store Connect → app → Analytics → Campaigns →
+ *  Generate a Campaign Link; read 2026-12-11). Public: it appears in every campaign link. */
+export const APPSTORE_PT = process.env.APPSTORE_PT || '118712129';
 
 export const APPS = {
   logicgrids: {
@@ -44,5 +45,7 @@ export function playUrl(key, campaign) {
 /** App Store link with a campaign token (App Analytics → Campaigns). */
 export function iosUrl(key, campaign) {
   const pt = APPSTORE_PT ? `pt=${APPSTORE_PT}&` : '';
-  return `https://apps.apple.com/app/apple-store/id${APPS[key].ios}?${pt}ct=puzzlerung-${campaign}&mt=8`;
+  // Apple's campaign token allows at most 40 characters.
+  const ct = encodeURIComponent(`puzzlerung-${campaign}`.slice(0, 40));
+  return `https://apps.apple.com/app/apple-store/id${APPS[key].ios}?${pt}ct=${ct}&mt=8`;
 }
