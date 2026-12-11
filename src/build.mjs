@@ -16,6 +16,8 @@ import { countSolutions, gradeByLogic, isValidSolution, parsePuzzle } from './cr
 import { crownLadder, crypticLadder } from './hints/ladders.mjs';
 import { checkCrownLadder, checkCrypticLadder, spoilsInMeta } from './hints/check.mjs';
 import * as P from './pages.mjs';
+import { GUIDES, guidePage, guideProblems, guidesHub, kit } from './guides.mjs';
+import { setGuidesNav } from './layout.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIFF = ['easy', 'medium', 'hard'];
@@ -59,6 +61,10 @@ export function build({ now = new Date(), out = path.join(ROOT, 'dist'), quiet =
   const pubClues = vetted(clues, vetClue, 'cryptic');
   if (!pubCrowns.length || !pubClues.length) throw new Error(`nothing to publish through ${through}`);
 
+  const liveGuides = GUIDES.filter((g) => g.published && g.published <= through);
+  for (const g of GUIDES) for (const e of guideProblems(g)) problems.push(`guide ${g.file}: ${e}`);
+  setGuidesNav(liveGuides.length > 0);
+
   const todayCrown = pubCrowns[pubCrowns.length - 1], todayClue = pubClues[pubClues.length - 1];
   const ctxC = { first: pubCrowns[0].date, last: todayCrown.date }, ctxQ = { first: pubClues[0].date, last: todayClue.date };
   const pages = [
@@ -70,6 +76,7 @@ export function build({ now = new Date(), out = path.join(ROOT, 'dist'), quiet =
     P.aboutPage(), P.privacyPage(),
     ...pubCrowns.map((p) => P.crownDayPage(p, p.ladder, ctxC)),
     ...pubClues.map((c) => P.crypticDayPage(c, c.ladder, ctxQ)),
+    ...(liveGuides.length ? [guidesHub(liveGuides), ...liveGuides.map((g) => guidePage(g, kit(pubCrowns, pubClues)))] : []),
   ];
   const notFound = P.notFoundPage();
 
@@ -125,7 +132,7 @@ export function build({ now = new Date(), out = path.join(ROOT, 'dist'), quiet =
   write('data/upcoming.json', JSON.stringify({ built: now.toISOString(), through, days: upcoming }));
   write(`${INDEXNOW_KEY}.txt`, INDEXNOW_KEY);
   write('robots.txt', `User-agent: *\nAllow: /\nDisallow: /data/\n\nSitemap: ${SITE.url}/sitemap.xml\n`);
-  const lastmod = (pg) => (/\/(\d{4}-\d{2}-\d{2})\/$/.exec(pg.path)?.[1]) || through;
+  const lastmod = (pg) => pg.published || (/\/(\d{4}-\d{2}-\d{2})\/$/.exec(pg.path)?.[1]) || through;
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((pg) => `  <url><loc>${SITE.url}${pg.path}</loc><lastmod>${lastmod(pg)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 
   log(`built ${pages.length} pages through ${through} (crown #${dayNumber(todayCrown.date)}, cryptic #${dayNumber(todayClue.date)}); buffer ${ahead} days ahead; css ${cssBytes} B`);

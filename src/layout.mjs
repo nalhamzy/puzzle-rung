@@ -62,7 +62,10 @@ footer a{color:var(--mut)}
 
 const BRAND_SVG = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="2" width="4" height="28" rx="2" fill="#3b3a8f"/><rect x="23" y="2" width="4" height="28" rx="2" fill="#3b3a8f"/><rect x="7" y="8" width="18" height="3" rx="1.5" fill="#b4530f"/><rect x="7" y="15" width="18" height="3" rx="1.5" fill="#b4530f"/><rect x="7" y="22" width="18" height="3" rx="1.5" fill="#b4530f"/></svg>';
 
-const NAV = [['/', 'Today'], ['/crown/', 'Crown grid'], ['/cryptic-clue/', 'Cryptic clue'], ['/archive/', 'Archive'], ['/how-to-solve-crown-puzzles/', 'How to solve']];
+const BASE_NAV = [['/', 'Today'], ['/crown/', 'Crown grid'], ['/cryptic-clue/', 'Cryptic clue'], ['/archive/', 'Archive'], ['/how-to-solve-crown-puzzles/', 'How to solve']];
+let NAV = BASE_NAV;
+/** The Guides menu item appears once at least one guide is live. */
+export function setGuidesNav(on) { NAV = on ? [...BASE_NAV, ['/guides/', 'Guides']] : BASE_NAV; }
 
 export function appCard(key, campaign, heading) {
   const a = APPS[key];

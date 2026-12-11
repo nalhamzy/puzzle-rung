@@ -50,3 +50,18 @@ test('cryptic answers never appear in day-page titles or descriptions', () => {
     }
   } finally { fs.rmSync(out, { recursive: true, force: true }); }
 });
+
+test('guides: bad fields are refused, a good guide renders with one h1', async () => {
+  const { guideProblems, guidePage, kit } = await import('../src/guides.mjs');
+  assert.ok(guideProblems({ slug: 'Bad Slug', file: 'x.mjs', published: '12/11/2026' }).length >= 3);
+  const g = {
+    slug: 'example-guide', file: 'example-guide.mjs', published: '2026-12-11', title: 'Example Guide', description: 'An example.',
+    h1: 'Example guide', lede: 'Lede.', body: (k) => `<p>${k.clues.length} clues</p>`, faq: [{ q: 'Q?', a: 'A.' }],
+    sources: [{ name: 'S', url: 'https://example.org' }], related: ['/cryptic-clue/'], app: 'cryptic',
+  };
+  assert.deepEqual(guideProblems(g), []);
+  const pg = guidePage(g, kit([], [{}, {}]));
+  assert.equal(pg.path, '/guides/example-guide/');
+  assert.equal((pg.html.match(/<h1[\s>]/g) || []).length, 1);
+  assert.ok(pg.html.includes('<p>2 clues</p>') && pg.html.includes("Today's cryptic clue"));
+});

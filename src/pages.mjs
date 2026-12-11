@@ -304,7 +304,7 @@ export function aboutPage() {
 <p>${SITE.name} is made by Ideal Intelligence, a small studio that makes puzzle and learning apps, including Logic Grids and Cryptic Daily.</p>
 <h2>Where the puzzles come from</h2>
 <p><b>Crown grids</b> come from the same generator as our Logic Grids app, with seeds of their own, so the web grid is never the app's grid. Before a grid is published, a solver proves it has exactly one solution and that logic alone reaches it.</p>
-<p><b>Cryptic clues</b> come from the clue bank behind our Cryptic Daily app. Each clue is stored with its wordplay spelled out, and a checker proves the wordplay: the letters of an anagram, the hidden word, every abbreviation. An editor pass reviews what a machine can't, such as whether a synonym is fair.</p>
+<p><b>Cryptic clues</b> come from the clue bank behind our Cryptic Daily app. Each clue is stored with its wordplay spelled out, and a checker proves the wordplay: the letters of an anagram, the hidden word, every abbreviation. A separate fairness review scores what a letter check can't, such as whether a synonym or an indicator is fair; only clues rated 4 or 5 out of 5 are used.</p>
 <h2>How hints are checked</h2>
 <p>Hints are built from the puzzle's own proof: the solver's sure steps for a grid, the clue's checked wordplay for a cryptic. Before anything goes live, a second program checks every hint ladder: no hint before the last gives the answer away, each hint says more than the one before, and every fact in a hint is true for the real answer. A ladder that fails is not published.</p>
 <h2>Other puzzles</h2>

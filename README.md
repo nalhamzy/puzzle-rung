@@ -13,7 +13,7 @@ The first idea was hint pages for other companies' daily games. Their terms forb
 ## Commands
 
 ```
-node --test                                  # 15 tests, about 3 s, no network
+node --test                                  # 17 tests, about 3 s, no network
 node src/build.mjs                           # writes dist/ for "now" (04:00 UTC rollover)
 NOW=2027-01-15T05:00:00Z node src/build.mjs  # build as if it were another time
 OUT=some/folder node src/build.mjs           # write somewhere else
@@ -70,6 +70,7 @@ node --test
 | `/cryptic-clue/` and `/cryptic-clue/<date>/` | Clue hub and one page per day: answer box, 5-rung ladder |
 | `/archive/` | Every published day |
 | `/how-to-solve-crown-puzzles/` | The five solving techniques, each drawn on a real grid |
+| `/guides/` and `/guides/<slug>/` | Evergreen how-to guides, one module each in `src/guides/` (format in the header of `src/guides.mjs`). The hub and the "Guides" menu item appear once the first guide's `published` date has come |
 | `/about/`, `/privacy/` | Who runs it (contact@idealailabs.com); no cookies, progress in the browser only |
 
 ## Settings (Render environment)

@@ -42,3 +42,7 @@ test('at least 60 checked days of both puzzles after launch', () => {
     assert.ok(c && vetClue(c).ok, `cryptic ${d}`);
   }
 });
+
+test('every clue was rated 4 or 5 for fairness (the About page says so)', () => {
+  for (const c of clues) assert.ok(c.validated.judge >= 4, `${c.date}: judge ${c.validated.judge}`);
+});
