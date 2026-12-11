@@ -27,7 +27,8 @@ Render runs `node --test && node src/build.mjs`, so a failing test or a refused 
 ## The daily publish
 
 - A new day goes live at **04:00 UTC** (11 pm Eastern / 8 pm Pacific the evening before; 4 am London). Day 1 (#1) is 2026-12-05.
-- A GitHub Actions workflow (`.github/workflows/daily.yml`, 04:10 UTC) calls the Render deploy hook (secret `RENDER_DEPLOY_HOOK`) and then checks the new page is live.
+- **Now:** the Windows task "Puzzle Rung daily publish" on the studio PC runs `IdealIntelligenceMobileApps/ops/growth/puzzle-hints/rebuild.ps1` at 08:05, 12:05 and 20:05 Oman time (04:05, 08:05, 16:05 UTC), and at the next start if the PC was off. Each run asks `tools/check-live.mjs` whether today's pages are live and only then asks Render (API, service `srv-dce0d9afngtc73b8v6mg`) to deploy again, so extra runs cost no build minutes. Log: `%LOCALAPPDATA%\puzzle-rung-rebuild.log`.
+- **Later, without the PC:** `tools/daily-publish.yml` is a GitHub Actions workflow (04:07 UTC) that pushes an empty "publish" commit, which makes Render rebuild; no secrets needed. It is not installed because the studio's `gh` token has no `workflow` scope. To install: `gh auth refresh -h github.com -s workflow`, then `mkdir .github/workflows && git mv tools/daily-publish.yml .github/workflows/daily.yml`, commit, push. The Windows task then becomes a backup that does nothing on days the workflow worked.
 - Even with no rebuild, the home page stays current: its script compares the visitor's local date with the build date and, if they differ, takes that day's puzzle and hints from `/data/upcoming.json` (yesterday through 60 days ahead, all checked). Only the day pages and the sitemap need the rebuild.
 - The studio's `puzzle-rung-seo-daily` scheduled task checks the live site every day and logs to `ops/growth/puzzle-hints/daily-log.md`.
 

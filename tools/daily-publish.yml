@@ -1,0 +1,37 @@
+# Publishes the new day. The site rolls over at 04:00 UTC; Render rebuilds on every commit,
+# so this job runs the tests, pushes an empty "publish" commit, then waits until today's
+# pages answer. No secrets needed. Run it by hand from the Actions tab if a day is missing.
+name: Daily publish
+on:
+  schedule:
+    - cron: '7 4 * * *'   # 04:07 UTC (11:07 pm US Eastern the evening before)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: daily-publish
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests (the same gate Render runs)
+        run: node --test
+      - name: Trigger the Render rebuild
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "publish $(date -u +%F)"
+          git push
+      - name: Wait for today's pages (up to 12 minutes)
+        run: |
+          for i in $(seq 1 24); do
+            sleep 30
+            if node tools/check-live.mjs; then exit 0; fi
+          done
+          exit 1
+      - name: Tell IndexNow about today's pages
+        run: node tools/indexnow.mjs --today || true
