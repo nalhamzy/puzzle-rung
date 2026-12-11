@@ -1,0 +1,52 @@
+// The build's page rules, the 04:00 UTC rollover, and the trademark rule.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { build } from '../src/build.mjs';
+import { publishedThrough } from '../src/dates.mjs';
+
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'pr-build-'));
+
+test('rollover: a new day goes live at 04:00 UTC', () => {
+  assert.equal(publishedThrough(new Date('2026-12-12T03:59:00Z')), '2026-12-11');
+  assert.equal(publishedThrough(new Date('2026-12-12T04:00:00Z')), '2026-12-12');
+});
+
+for (const when of ['2026-12-11T14:30:00Z', '2027-03-01T05:00:00Z']) {
+  test(`build at ${when} passes every page rule`, () => {
+    const out = tmp();
+    try {
+      const r = build({ now: new Date(when), out, quiet: true });
+      assert.deepEqual(r.problems, []);
+      assert.deepEqual(r.skipped, []);
+      assert.ok(r.ok);
+      assert.ok(r.ahead >= 30);
+      for (const pg of r.pages) {
+        assert.ok(pg.title.length <= 60, pg.path);
+        assert.ok(pg.description.length <= 155, pg.path);
+        // trademark rule: no other company's game names anywhere on our pages
+        assert.ok(!/wordle|\bnyt\b|new york times|linkedin|\bqueens\b|strands|connections/i.test(pg.html), `${pg.path} names another game`);
+      }
+      for (const f of ['index.html', 'sitemap.xml', 'robots.txt', 'data/upcoming.json', 'assets/play.js', 'assets/engine.js', 'assets/board.js', 'assets/og.png', '404.html']) {
+        assert.ok(fs.existsSync(path.join(out, f)), f);
+      }
+      const sitemap = fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8');
+      assert.equal((sitemap.match(/<loc>/g) || []).length, r.pages.length);
+    } finally { fs.rmSync(out, { recursive: true, force: true }); }
+  });
+}
+
+test('cryptic answers never appear in day-page titles or descriptions', () => {
+  const out = tmp();
+  try {
+    const r = build({ now: new Date('2027-03-01T05:00:00Z'), out, quiet: true });
+    const days = r.pages.filter((pg) => pg.answer);
+    assert.ok(days.length > 50);
+    for (const pg of days) {
+      const w = new RegExp(`\\b${pg.answer}\\b`, 'i');
+      assert.ok(!w.test(pg.title) && !w.test(pg.description), pg.path);
+    }
+  } finally { fs.rmSync(out, { recursive: true, force: true }); }
+});

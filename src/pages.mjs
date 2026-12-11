@@ -1,0 +1,334 @@
+// Page builders. Each returns {path, title, description, html}. build.mjs checks every page.
+import { APPS, SITE } from './config.mjs';
+import { AREA_COLORS, appCard, esc, page } from './layout.mjs';
+import { addDays, dayNumber, longDate, mediumDate, monthName, shortDate, weekday } from './dates.mjs';
+import { AREA_NAMES, LEVEL, LogicState, explain, solveSteps } from './crown/engine.mjs';
+import { boardMarkup } from './crown/board.mjs';
+import { spoilsInMeta } from './hints/check.mjs';
+
+const DIFF = ['Easy', 'Medium', 'Hard'];
+const TECH_NAME = {
+  crownBlocks: 'crown blocks', lastSpot: 'last open cell', confinement: 'confinement',
+  touchesAll: 'touches all', groupConfinement: 'group confinement',
+};
+/** Encodes text so answers never sit in the HTML as plain words (no spoilers in snippets). */
+export const enc = (s) => Buffer.from([...s].reverse().join(''), 'utf8').toString('base64');
+const crypticLevel = (d) => (d <= 1.8 ? 'Gentle' : 'Standard');
+const playScript = '<script type="module" src="/assets/play.js"></script>';
+const dataScript = (obj, id = 'pz') => `<script type="application/json" id="${id}">${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`;
+
+// ---------------------------------------------------------------- SVG pictures
+
+/** Plain coloured grid (no crowns): used as a preview on hubs and the archive. */
+export function miniSvg(p, label) {
+  const { n, regions } = p, s = 10;
+  let rects = '';
+  for (let i = 0; i < n * n; i++) rects += `<rect x="${(i % n) * s}" y="${Math.floor(i / n) * s}" width="${s}" height="${s}" fill="${AREA_COLORS[regions[i]]}"/>`;
+  return `<svg class="mini" viewBox="0 0 ${n * s} ${n * s}" role="img" aria-label="${esc(label)}">${rects}${edges(p, s)}</svg>`;
+}
+
+function edges(p, s) {
+  const { n, regions } = p;
+  let d = '';
+  for (let i = 0; i < n * n; i++) {
+    const r = Math.floor(i / n), c = i % n;
+    if (c < n - 1 && regions[i + 1] !== regions[i]) d += `M${(c + 1) * s} ${r * s}v${s}`;
+    if (r < n - 1 && regions[i + n] !== regions[i]) d += `M${c * s} ${(r + 1) * s}h${s}`;
+  }
+  return `<path d="${d}" stroke="#1b1b2f" stroke-width="1.2" fill="none"/><rect x="0" y="0" width="${n * s}" height="${n * s}" fill="none" stroke="#1b1b2f" stroke-width="2"/>`;
+}
+
+/** A board state with one deduction drawn on it (technique guide). */
+function stepSvg(p, state, d, label) {
+  const { n, regions } = p, s = 10;
+  let body = '';
+  for (let i = 0; i < n * n; i++) {
+    const x = (i % n) * s, y = Math.floor(i / n) * s;
+    body += `<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="${AREA_COLORS[regions[i]]}"/>`;
+  }
+  body += edges(p, s);
+  for (let i = 0; i < n * n; i++) {
+    const x = (i % n) * s, y = Math.floor(i / n) * s;
+    if (d.focus.includes(i)) body += `<rect x="${x + 0.8}" y="${y + 0.8}" width="${s - 1.6}" height="${s - 1.6}" fill="none" stroke="#3b3a8f" stroke-width="1.4"/>`;
+    if (state.crown[i]) body += `<path transform="translate(${x + 1.5} ${y + 1.5}) scale(0.29)" d="M2.5 7.5l4.8 3.9L12 4l4.7 7.4 4.8-3.9-1.9 11H4.4z" fill="#1b1b2f"/>`;
+    else if (!state.cand[i]) body += `<circle cx="${x + s / 2}" cy="${y + s / 2}" r="1.3" fill="#1b1b2f" opacity=".55"/>`;
+    if (d.eliminate.includes(i)) body += `<path d="M${x + 2.5} ${y + 2.5}l5 5M${x + 7.5} ${y + 2.5}l-5 5" stroke="#c4161c" stroke-width="1.3"/>`;
+    if (d.place.includes(i)) body += `<circle cx="${x + s / 2}" cy="${y + s / 2}" r="3.6" fill="none" stroke="#1f7a3a" stroke-width="1.4"/>`;
+  }
+  return `<svg class="diagram" viewBox="-1 -1 ${n * s + 2} ${n * s + 2}" role="img" aria-label="${esc(label)}">${body}</svg>`;
+}
+
+// ---------------------------------------------------------------- ladders (static HTML)
+
+function ladderHtml(ladder, revealLabel) {
+  const rungs = ladder.rungs;
+  return `<div class="ladder" data-nosnippet>
+${rungs.slice(0, -1).map((r, i) => `<details class="rung" data-k="${i + 1}"><summary><span class="n">Hint ${i + 1}</span>${esc(r.title)}</summary><p>${esc(r.text)}</p>${r.list ? `<ol>${r.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}</details>`).join('\n')}
+<details class="rung" data-k="${rungs.length}" data-reveal><summary><span class="n">Answer</span>${esc(revealLabel)}</summary><p class="rv">Turn on JavaScript to see the answer.</p></details>
+</div>`;
+}
+
+function solveFacts(p) {
+  const steps = solveSteps(p.n, p.regions);
+  const counts = {};
+  for (const d of steps) counts[d.technique] = (counts[d.technique] || 0) + 1;
+  const hardest = Object.keys(counts).sort((a, b) => LEVEL[b] - LEVEL[a])[0];
+  return { steps: steps.length, counts, hardest };
+}
+
+function prevNext(kind, date, first, last) {
+  const base = kind === 'crown' ? '/crown/' : '/cryptic-clue/';
+  const prev = date > first ? `<a href="${base}${addDays(date, -1)}/">← ${shortDate(addDays(date, -1))}</a>` : '';
+  const next = date < last ? `<a href="${base}${addDays(date, 1)}/">${shortDate(addDays(date, 1))} →</a>` : '';
+  return `<p class="bar small">${prev}<a href="/archive/">Archive</a>${next}</p>`;
+}
+
+// ---------------------------------------------------------------- crown pages
+
+export function crownPlayBlock(p, opts = {}) {
+  return `<div class="play" data-puzzle="crown">
+${boardMarkup(p.n, p.regions, opts.id || 'board')}
+<div class="bar"><span class="timer" aria-label="Time">0:00</span><button type="button" class="btn" data-act="undo">Undo</button><button type="button" class="btn" data-act="clear">Clear</button><button type="button" class="btn p" data-act="hint">Next step</button></div>
+<p class="msg" role="status" aria-live="polite"></p>
+<div class="share bar" hidden><button type="button" class="btn p" data-act="share">Share result</button></div>
+</div>`;
+}
+
+export function crownData(p, ladder) {
+  const rv = ladder.rungs[ladder.rungs.length - 1].text;
+  return { kind: 'crown', date: p.date, num: dayNumber(p.date), n: p.n, r: p.r, s: enc(p.s), rv: enc(rv) };
+}
+
+export function crownDayPage(p, ladder, ctx) {
+  const num = dayNumber(p.date), size = `${p.n}×${p.n}`, diff = DIFF[p.d];
+  const f = solveFacts(p);
+  const list = Object.entries(f.counts).map(([t, k]) => `${k} ${TECH_NAME[t]}`).join(', ');
+  const title = `Daily Crown Puzzle #${num}: ${shortDate(p.date)}, With Hints`;
+  const description = `Free ${size} crown logic grid for ${longDate(p.date)}. Play it here, or open hints one rung at a time: where to start, a sure step, the first crown.`;
+  const body = `<p class="kicker">Crown grid #${num} · ${size} · ${diff}</p>
+<h1>Daily Crown Puzzle: ${longDate(p.date)}</h1>
+<p class="lead">Put one crown in every row, every column and every coloured area. Crowns never touch, not even at the corners. Tap a cell once to mark it with a dot, twice for a crown.</p>
+<section class="card" aria-label="Today's grid">
+${crownPlayBlock(p)}
+</section>
+<h2>Hints, one rung at a time</h2>
+<p>Open only what you need. Each hint is stronger than the one before, and every one was checked against the solution before it went live.</p>
+${ladderHtml(ladder, 'The full solution')}
+<h2>About this grid</h2>
+<p>This ${size} grid has exactly one solution, checked by a solver, and you can finish it by logic alone: no guessing. Our solver needs ${f.steps} sure steps (${list}). The hardest is <a href="/how-to-solve-crown-puzzles/#${f.hardest}">${TECH_NAME[f.hardest]}</a>.</p>
+${prevNext('crown', p.date, ctx.first, ctx.last)}
+${appCard('logicgrids', 'crown-day', 'Want more grids? Logic Grids, our app')}
+${dataScript(crownData(p, ladder))}`;
+  return { path: `/crown/${p.date}/`, title, description, html: page({ path: `/crown/${p.date}/`, title, description, nav: '/crown/', body, scripts: playScript }) };
+}
+
+export function crownHub(today, recent, ctx) {
+  const title = 'Daily Crown Puzzle: Free One-Star Logic Grid With Hints';
+  const description = 'A new crown logic grid every day: one crown per row, column and area, none touching. Free to play, with step-by-step hints and an archive.';
+  const t = today;
+  const body = `<p class="kicker">New every day</p>
+<h1>Daily Crown Puzzle</h1>
+<p class="lead">A free logic grid every day. Put one crown in every row, every column and every coloured area; crowns never touch, not even at the corners. Every grid has exactly one solution you can reach by logic alone.</p>
+<section class="card"><h2 style="margin-top:0">Today: #${dayNumber(t.date)}, ${longDate(t.date)}</h2>
+${miniSvg(t, `Today's ${t.n} by ${t.n} grid`)}
+<p class="bar"><a class="btn p" href="/crown/${t.date}/">Play today's ${t.n}×${t.n} ${DIFF[t.d].toLowerCase()} grid</a></p></section>
+<h2>How to play</h2>
+<ul class="list"><li>One crown in each row and each column.</li><li>One crown in each coloured area.</li><li>Crowns never touch each other, not even diagonally.</li><li>Tap once to mark a cell with a dot (no crown here), twice for a crown. Stuck? "Next step" shows a sure move and why.</li></ul>
+<p>New to these? Read <a href="/how-to-solve-crown-puzzles/">how to solve crown puzzles</a>: five techniques, with pictures from real grids.</p>
+<h2>The week</h2>
+<table><tr><th>Day</th><th>Size</th><th>Level</th></tr>
+<tr><td>Monday</td><td>7×7</td><td>Easy</td></tr><tr><td>Tuesday</td><td>7×7</td><td>Medium</td></tr><tr><td>Wednesday</td><td>8×8</td><td>Medium</td></tr><tr><td>Thursday</td><td>8×8</td><td>Hard</td></tr><tr><td>Friday</td><td>9×9</td><td>Medium</td></tr><tr><td>Saturday</td><td>9×9</td><td>Hard</td></tr><tr><td>Sunday</td><td>8×8</td><td>Medium</td></tr></table>
+<h2>Recent grids</h2>
+<ul class="list">${recent.map((p) => `<li><a href="/crown/${p.date}/">#${dayNumber(p.date)} · ${weekday(p.date)}, ${shortDate(p.date)}</a> <span class="muted">${p.n}×${p.n} ${DIFF[p.d].toLowerCase()}</span></li>`).join('')}</ul>
+<p><a href="/archive/">Every grid in the archive</a></p>
+<h2>Questions</h2>
+<h3>What kind of puzzle is this?</h3><p>It is the classic one-star Star Battle: an n×n board split into n coloured areas, with one star (here a crown) in every row, column and area, and no two touching. Many apps and sites use the same rules. ${SITE.name} makes its own grids and is not affiliated with any other game.</p>
+<h3>When does a new grid come out?</h3><p>Every day at midnight where you are. The grid is the same for everyone that day, so you can compare times.</p>
+<h3>Is there a way to play more?</h3><p>Our app Logic Grids has a daily grid, a 300-level journey and a weekly 9×9.</p>
+${appCard('logicgrids', 'crown-hub')}`;
+  return { path: '/crown/', title, description, html: page({ path: '/crown/', title, description, nav: '/crown/', body }) };
+}
+
+// ---------------------------------------------------------------- cryptic pages
+
+export function crypticPlayBlock(c) {
+  const len = c.a.length;
+  return `<div class="play" data-puzzle="cryptic">
+<p class="clue">${esc(c.clue)} <span class="en">${esc(c.en)}</span></p>
+<form class="answer" data-act="check"><input name="a" maxlength="${len}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your answer, ${len} letters" placeholder="${'·'.repeat(len)}"><button class="btn p">Check</button></form>
+<p class="msg" role="status" aria-live="polite"></p>
+<div class="share bar" hidden><button type="button" class="btn p" data-act="share">Share result</button></div>
+</div>`;
+}
+
+export function crypticData(c, ladder) {
+  const rv = ladder.rungs[ladder.rungs.length - 1].text;
+  return { kind: 'cryptic', date: c.date, num: dayNumber(c.date), len: c.a.length, a: enc(c.a), rv: enc(rv), rungs: ladder.rungs.length };
+}
+
+export function crypticDayPage(c, ladder, ctx) {
+  const num = dayNumber(c.date);
+  // The answer must never be in a title or description, even by coincidence ("FIRST", "HINTS").
+  const pick = (xs) => xs.find((x) => x.length && !spoilsInMeta(x, c.a)) || xs[xs.length - 1];
+  const title = pick([`Cryptic Clue of the Day #${num}: ${shortDate(c.date)}, Hints`, `Daily Cryptic Clue #${num}, ${shortDate(c.date)}`]);
+  const description = pick([
+    `Today's cryptic crossword clue: “${c.clue}” ${c.en}. Solve it, or take hints one at a time: clue type, definition, wordplay, first letter.`,
+    `The cryptic crossword clue for ${longDate(c.date)}: “${c.clue}” ${c.en}. Solve it here, or open the hints one by one.`,
+    `The cryptic crossword clue for ${longDate(c.date)}. Solve it here, or open the hints one by one.`,
+  ].filter((x) => x.length <= 155));
+  const body = `<p class="kicker">Cryptic clue #${num} · ${crypticLevel(c.difficulty)}</p>
+<h1>Cryptic Clue of the Day: ${longDate(c.date)}</h1>
+<section class="card" aria-label="Today's clue">
+${crypticPlayBlock(c)}
+</section>
+<h2>Hints, one rung at a time</h2>
+<p>Open only what you need. Each hint gives away a little more, and every one was checked against the answer before it went live.</p>
+${ladderHtml(ladder, 'The answer and explanation')}
+<h2>How cryptic clues work</h2>
+<p>A cryptic clue has two halves: a plain definition at one end, and wordplay that builds the same answer from the other words. Find the definition first, then make the wordplay give you a word that fits it. This clue was checked letter by letter by the same engine that writes the clues for our Cryptic Daily app. New to cryptics? <a href="https://nalhamzy.github.io/cryptic/learn/">Read the free beginner's guide</a>.</p>
+${prevNext('cryptic', c.date, ctx.first, ctx.last)}
+${appCard('cryptic', 'cryptic-day', 'Want a whole puzzle? Cryptic Daily, our app')}
+${dataScript(crypticData(c, ladder))}`;
+  return { path: `/cryptic-clue/${c.date}/`, title, description, html: page({ path: `/cryptic-clue/${c.date}/`, title, description, nav: '/cryptic-clue/', body, scripts: playScript }), answer: c.a };
+}
+
+export function crypticHub(today, recent) {
+  const title = 'Cryptic Clue of the Day: Free, With Step-by-Step Hints';
+  const description = 'One cryptic crossword clue a day, free. Solve it cold or open hints one at a time: the clue type, the definition, the wordplay, then the answer.';
+  const body = `<p class="kicker">New every day</p>
+<h1>Cryptic Clue of the Day</h1>
+<p class="lead">One cryptic crossword clue a day, the same for everyone. Solve it cold, or climb the hints one rung at a time.</p>
+<section class="card"><h2 style="margin-top:0">Today: #${dayNumber(today.date)}, ${longDate(today.date)}</h2>
+<p class="clue">${esc(today.clue)} <span class="en">${esc(today.en)}</span></p>
+<p class="bar"><a class="btn p" href="/cryptic-clue/${today.date}/">Solve today's clue, with hints</a></p></section>
+<h2>How the hints work</h2>
+<ol class="list"><li>The kind of clue (anagram, hidden word, charade…) and the letter count.</li><li>The definition, and which end of the clue it sits at.</li><li>The wordplay: which words do the work, and what they tell you to do.</li><li>The first letter.</li><li>The answer, with the full explanation.</li></ol>
+<h2>Recent clues</h2>
+<ul class="list">${recent.map((c) => `<li><a href="/cryptic-clue/${c.date}/">#${dayNumber(c.date)} · ${shortDate(c.date)}</a>: <span class="muted">${esc(c.clue)} ${esc(c.en)}</span></li>`).join('')}</ul>
+<p><a href="/archive/">Every clue in the archive</a></p>
+<h2>Questions</h2>
+<h3>Where do the clues come from?</h3><p>From the clue bank of Cryptic Daily, our crossword app. Every clue is stored with its wordplay spelled out and proven by a checker: the anagram letters, the hidden word, every abbreviation. It is the same clue of the day as on the Cryptic Daily site.</p>
+<h3>British or American?</h3><p>Cryptic crosswords come from Britain, and a few clues use British abbreviations. The hints explain each one.</p>
+${appCard('cryptic', 'cryptic-hub')}`;
+  return { path: '/cryptic-clue/', title, description, html: page({ path: '/cryptic-clue/', title, description, nav: '/cryptic-clue/', body }) };
+}
+
+// ---------------------------------------------------------------- home
+
+export function homePage(crownP, crownLad, clue, clueLad) {
+  const title = 'Puzzle Rung: Free Daily Logic Grid and Cryptic Clue';
+  const description = 'Two free puzzles every day: a crown logic grid and a cryptic crossword clue. Stuck? Open hints one rung at a time, from a nudge to the answer.';
+  const body = `<p class="kicker" id="today-date">${longDate(crownP.date)}</p>
+<h1>Today's puzzles</h1>
+<p class="lead">A logic grid and a cryptic clue, new every day and free. When you're stuck, take one hint at a time instead of the whole answer.</p>
+<section class="card" aria-labelledby="h-crown"><h2 id="h-crown" style="margin-top:0">Crown grid <span class="muted" data-f="crown-num">#${dayNumber(crownP.date)} · ${crownP.n}×${crownP.n} ${DIFF[crownP.d].toLowerCase()}</span></h2>
+<p class="small muted">One crown in every row, column and coloured area. Crowns never touch. Tap once for a dot, twice for a crown.</p>
+${crownPlayBlock(crownP, { id: 'board' })}
+<p class="small"><a data-f="crown-link" href="/crown/${crownP.date}/">Hints for this grid, one rung at a time →</a></p></section>
+<section class="card" aria-labelledby="h-cryptic"><h2 id="h-cryptic" style="margin-top:0">Cryptic clue <span class="muted" data-f="cryptic-num">#${dayNumber(clue.date)}</span></h2>
+${crypticPlayBlock(clue)}
+<p class="small"><a data-f="cryptic-link" href="/cryptic-clue/${clue.date}/">Hints for this clue, one rung at a time →</a></p></section>
+<h2>Why "rung"?</h2>
+<p>Every hint here is a rung on a ladder: first a nudge, then a sure step, then a stronger one, and the answer only at the top. Each rung is built from the puzzle's own solution and checked before it goes live, so it never gives away more than it says.</p>
+<div class="grid2"><div><h3>Crown grid</h3><p>Our own grids, a new size each weekday: 7×7 early in the week, 9×9 by Saturday. <a href="/crown/">About the daily grid</a>.</p></div>
+<div><h3>Cryptic clue</h3><p>One British-style cryptic clue a day, from our Cryptic Daily app. <a href="/cryptic-clue/">About the daily clue</a>.</p></div></div>
+${appCard('logicgrids', 'home')}
+${appCard('cryptic', 'home')}
+${dataScript({ crown: crownData(crownP, crownLad), cryptic: crypticData(clue, clueLad) }, 'today')}`;
+  return {
+    path: '/', title, description,
+    html: page({ path: '/', title, description, nav: '/', body, scripts: playScript,
+      jsonld: { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.name, url: `${SITE.url}/` } }),
+  };
+}
+
+// ---------------------------------------------------------------- archive + static
+
+export function archivePage(crowns, clues) {
+  const byDate = new Map();
+  for (const p of crowns) byDate.set(p.date, { crown: p });
+  for (const c of clues) byDate.set(c.date, { ...(byDate.get(c.date) || {}), clue: c });
+  const dates = [...byDate.keys()].sort().reverse();
+  const months = new Map();
+  for (const d of dates) { const m = monthName(d); if (!months.has(m)) months.set(m, []); months.get(m).push(d); }
+  const title = 'Puzzle Archive: Every Daily Crown Grid and Cryptic Clue';
+  const description = 'Every Puzzle Rung daily puzzle so far: the crown logic grids and the cryptic clues, by date, each with its hints. Free to play any day.';
+  const body = `<h1>Puzzle archive</h1>
+<p class="lead">Every daily puzzle so far, newest first. Each one keeps its hints.</p>
+${[...months].map(([m, ds]) => `<h2>${m}</h2><table><tr><th>Date</th><th>Crown grid</th><th>Cryptic clue</th></tr>
+${ds.map((d) => { const e = byDate.get(d); return `<tr><td>${weekday(d).slice(0, 3)} ${shortDate(d)}</td><td>${e.crown ? `<a href="/crown/${d}/">#${dayNumber(d)} ${e.crown.n}×${e.crown.n} ${DIFF[e.crown.d].toLowerCase()}</a>` : '—'}</td><td>${e.clue ? `<a href="/cryptic-clue/${d}/">${esc(e.clue.clue)} ${esc(e.clue.en)}</a>` : '—'}</td></tr>`; }).join('\n')}</table>`).join('\n')}`;
+  return { path: '/archive/', title, description, html: page({ path: '/archive/', title, description, nav: '/archive/', body }) };
+}
+
+/** Five techniques, each pictured at the first moment it is needed in one of our real grids. */
+export function techniquesPage(crowns) {
+  const want = ['crownBlocks', 'lastSpot', 'confinement', 'touchesAll', 'groupConfinement'];
+  const found = {};
+  for (const p of crowns) {
+    const s = new LogicState(p.n, p.regions);
+    const steps = solveSteps(p.n, p.regions);
+    for (const d of steps) {
+      if (!found[d.technique] && want.includes(d.technique) && (d.eliminate.length || d.place.length)) {
+        found[d.technique] = { p, svg: stepSvg(p, s, d, `Grid #${dayNumber(p.date)}: ${explain(d, p.n)}`), text: explain(d, p.n) };
+      }
+      s.apply(d);
+    }
+    if (want.every((t) => found[t])) break;
+  }
+  const blurb = {
+    crownBlocks: ['Crown blocks', 'Once a crown is down, its row, its column, its area and the eight cells around it can hold no other crown. Mark them all with dots straight away: most of the board clears this way.'],
+    lastSpot: ['Last open cell', 'When a row, a column or an area has only one cell left without a dot, the crown must go there.'],
+    confinement: ['Confinement', 'If every open cell of an area lies in one row (or column), that area will use up that row\'s crown, so every other cell of the row is out. It works the other way too: a line whose open cells all belong to one area.'],
+    touchesAll: ['Touches all', 'Try a cell in your head: if a crown there would rule out every open cell of some row, column or area, that crown is impossible. Dot it.'],
+    groupConfinement: ['Group confinement', 'Two areas whose open cells all sit in the same two rows will take both of those rows\' crowns, so no other area can use those rows. The same works with three areas in three lines, or lines inside areas.'],
+  };
+  const title = 'How to Solve Crown Puzzles: 5 Techniques With Diagrams';
+  const description = 'The five logic steps that solve every crown grid (one-star Star Battle), from the easy blocks to group confinement, each shown on a real puzzle.';
+  const body = `<h1>How to solve crown puzzles</h1>
+<p class="lead">Every daily grid here can be finished with five kinds of step, and never needs a guess. These are the same steps our "Next step" button and our hints use. Each picture is a real moment from one of our grids: blue outlines show the cells the reason is about, red crosses the cells it rules out, a green ring the crown it places.</p>
+${want.filter((t) => found[t]).map((t, i) => `<h2 id="${t}">${i + 1}. ${blurb[t][0]}</h2>
+<p>${esc(blurb[t][1])}</p>
+${found[t].svg}
+<p class="small muted">From <a href="/crown/${found[t].p.date}/">grid #${dayNumber(found[t].p.date)}</a>: ${esc(found[t].text)}</p>`).join('\n')}
+<h2>Order of attack</h2>
+<ol class="list"><li>Look for tiny areas and areas squeezed into one row or column (confinement).</li><li>Every time you place a crown, dot everything it blocks.</li><li>Scan rows, columns and areas for a last open cell.</li><li>When nothing is left, test cells that touch a nearly full area (touches all).</li><li>On hard grids, look for two or three areas that share the same lines (group confinement).</li></ol>
+<p><a class="btn p" href="/crown/">Try today's grid</a></p>
+${appCard('logicgrids', 'how-to')}`;
+  return { path: '/how-to-solve-crown-puzzles/', title, description, html: page({ path: '/how-to-solve-crown-puzzles/', title, description, nav: '/how-to-solve-crown-puzzles/', body }) };
+}
+
+export function aboutPage() {
+  const title = 'About Puzzle Rung: Our Daily Puzzles and How Hints Work';
+  const description = 'Who makes Puzzle Rung, where the daily crown grids and cryptic clues come from, and how every hint is checked before it is published.';
+  const body = `<h1>About ${SITE.name}</h1>
+<p>${SITE.name} is made by Ideal Intelligence, a small studio that makes puzzle and learning apps, including Logic Grids and Cryptic Daily.</p>
+<h2>Where the puzzles come from</h2>
+<p><b>Crown grids</b> come from the same generator as our Logic Grids app, with seeds of their own, so the web grid is never the app's grid. Before a grid is published, a solver proves it has exactly one solution and that logic alone reaches it.</p>
+<p><b>Cryptic clues</b> come from the clue bank behind our Cryptic Daily app. Each clue is stored with its wordplay spelled out, and a checker proves the wordplay: the letters of an anagram, the hidden word, every abbreviation. An editor pass reviews what a machine can't, such as whether a synonym is fair.</p>
+<h2>How hints are checked</h2>
+<p>Hints are built from the puzzle's own proof: the solver's sure steps for a grid, the clue's checked wordplay for a cryptic. Before anything goes live, a second program checks every hint ladder: no hint before the last gives the answer away, each hint says more than the one before, and every fact in a hint is true for the real answer. A ladder that fails is not published.</p>
+<h2>Other puzzles</h2>
+<p>We only publish puzzles we make ourselves. We don't publish hints or answers for other companies' games.</p>
+<h2>Contact</h2>
+<p>contact@idealailabs.com</p>`;
+  return { path: '/about/', title, description, html: page({ path: '/about/', title, description, body }) };
+}
+
+export function privacyPage() {
+  const title = 'Privacy: Puzzle Rung Uses No Cookies and No Tracking';
+  const description = 'Puzzle Rung sets no cookies and runs no analytics or ads. Your puzzle progress stays in your own browser.';
+  const body = `<h1>Privacy</h1>
+<p>Last updated December 11, 2026.</p>
+<ul class="list"><li>No cookies, no analytics, no ads, no accounts.</li><li>Your progress on each puzzle (marks, time, hints opened) is saved in your own browser's local storage so you can come back to it. It never leaves your device. Clearing your browser data removes it.</li><li>Our host (Render) keeps standard server logs, such as IP addresses, for security.</li><li>Links to the App Store and Google Play carry a campaign tag, so the stores can tell us how many people came from this site. They don't tell us who you are.</li></ul>
+<p>Questions: contact@idealailabs.com</p>`;
+  return { path: '/privacy/', title, description, html: page({ path: '/privacy/', title, description, body }) };
+}
+
+export function notFoundPage() {
+  const title = 'Page Not Found | Puzzle Rung';
+  const description = 'This page does not exist. Today\'s crown grid and cryptic clue are on the home page.';
+  const body = `<h1>Page not found</h1><p>That page doesn't exist, or that day's puzzle isn't out yet.</p><p><a class="btn p" href="/">Today's puzzles</a> <a class="btn" href="/archive/">Archive</a></p>`;
+  return { path: '/404.html', title, description, html: page({ path: '/404.html', title, description, body, noindex: true }) };
+}
+
+export { AREA_NAMES, APPS };

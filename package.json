@@ -1,0 +1,14 @@
+{
+  "name": "puzzle-rung",
+  "private": true,
+  "type": "module",
+  "description": "Puzzle Rung: a daily crown logic grid and a daily cryptic clue, with step-by-step hints.",
+  "scripts": {
+    "build": "node src/build.mjs",
+    "test": "node --test",
+    "serve": "node tools/serve.mjs",
+    "check-live": "node tools/check-live.mjs",
+    "indexnow": "node tools/indexnow.mjs --today"
+  },
+  "engines": { "node": ">=20" }
+}
