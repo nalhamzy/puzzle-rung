@@ -261,12 +261,22 @@ export function archivePage(crowns, clues) {
   const dates = [...byDate.keys()].sort().reverse();
   const months = new Map();
   for (const d of dates) { const m = monthName(d); if (!months.has(m)) months.set(m, []); months.get(m).push(d); }
+  // Clue types are hint 1 of each ladder, so they are shown only for clues at least two days old:
+  // today's is live, and a visitor whose local date is still yesterday may be playing yesterday's.
+  const last = clues.length ? clues[clues.length - 1].date : '';
+  const typed = new Map(clues.filter((c) => last && c.date <= addDays(last, -2)).map((c) => [c.date, c.type]));
+  const byType = new Map();
+  for (const c of clues) if (typed.has(c.date)) { if (!byType.has(c.type)) byType.set(c.type, []); byType.get(c.type).push(c.date); }
+  const practice = byType.size ? `<h2>Practise by clue type</h2>
+<p>Cryptic clues more than a day old, grouped by type. Pick one type and work through it until the pattern sticks.</p>
+<ul class="list">${[...byType].sort((a, b) => b[1].length - a[1].length).map(([t, ds]) => `<li><b>${esc(t)}</b> (${ds.length}): ${ds.slice().reverse().map((d) => `<a href="/cryptic-clue/${d}/">#${dayNumber(d)}</a>`).join(', ')}</li>`).join('')}</ul>${guideLink('cryptic-crossword-indicators', 'the indicators guide') ? `\n<p class="small">How to recognise each type: ${guideLink('cryptic-crossword-indicators', 'the indicators guide')}.</p>` : ''}` : '';
   const title = 'Puzzle Archive: Every Daily Crown Grid and Cryptic Clue';
   const description = 'Every Puzzle Rung daily puzzle so far: the crown logic grids and the cryptic clues, by date, each with its hints. Free to play any day.';
   const body = `<h1>Puzzle archive</h1>
 <p class="lead">Every daily puzzle so far, newest first. Each one keeps its hints.</p>
+${practice}
 ${[...months].map(([m, ds]) => `<h2>${m}</h2><table><tr><th>Date</th><th>Crown grid</th><th>Cryptic clue</th></tr>
-${ds.map((d) => { const e = byDate.get(d); return `<tr><td>${weekday(d).slice(0, 3)} ${shortDate(d)}</td><td>${e.crown ? `<a href="/crown/${d}/">#${dayNumber(d)} ${e.crown.n}×${e.crown.n} ${DIFF[e.crown.d].toLowerCase()}</a>` : '—'}</td><td>${e.clue ? `<a href="/cryptic-clue/${d}/">${esc(e.clue.clue)} ${esc(e.clue.en)}</a>` : '—'}</td></tr>`; }).join('\n')}</table>`).join('\n')}`;
+${ds.map((d) => { const e = byDate.get(d); return `<tr><td>${weekday(d).slice(0, 3)} ${shortDate(d)}</td><td>${e.crown ? `<a href="/crown/${d}/">#${dayNumber(d)} ${e.crown.n}×${e.crown.n} ${DIFF[e.crown.d].toLowerCase()}</a>` : '—'}</td><td>${e.clue ? `<a href="/cryptic-clue/${d}/">${esc(e.clue.clue)} ${esc(e.clue.en)}</a>${typed.has(d) ? `<br><span class="small muted">${esc(typed.get(d))}</span>` : ''}` : '—'}</td></tr>`; }).join('\n')}</table>`).join('\n')}`;
   return { path: '/archive/', title, description, html: page({ path: '/archive/', title, description, nav: '/archive/', body }) };
 }
 
