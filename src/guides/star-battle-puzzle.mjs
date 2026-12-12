@@ -63,7 +63,7 @@ ${solved}
 <p>Every day we publish a free crown grid: the one-star rules, with crowns in place of stars. Monday's is a 7×7 easy grid, and the size grows through the week to 9×9 on Friday and Saturday. Each grid was checked by a solver to have one solution that logic alone reaches, and it comes with a hint ladder that gives one sure step at a time. <a href="/crown/">Play today's grid</a>.</p>
 ${solve}
 
-<h2>The five techniques that solve every grid</h2>
+<h2>Star Battle strategy: the five techniques that solve every grid</h2>
 <table><tr><th>Technique</th><th>What it says</th></tr>
 <tr><td><a href="/how-to-solve-crown-puzzles/#crownBlocks">Blocks</a></td><td>A placed star rules out its row, its column, its area and the eight cells around it.</td></tr>
 <tr><td><a href="/how-to-solve-crown-puzzles/#lastSpot">Last open cell</a></td><td>A row, column or area with one cell left must take its star there.</td></tr>
@@ -73,7 +73,7 @@ ${solve}
 </table>
 <p>Each one is drawn on a real grid in <a href="/how-to-solve-crown-puzzles/">how to solve crown puzzles</a>.</p>
 
-<h2>Tips that save the most time</h2>
+<h2>Star Battle tips that save the most time</h2>
 <ul class="list">
 <li><b>Mark what can't be a star.</b> A dot in every ruled-out cell is most of the work. Our grids let you tap once for a dot, twice for a crown.</li>
 <li><b>Remember the corners.</b> The most common slip is putting two stars diagonally next to each other.</li>
