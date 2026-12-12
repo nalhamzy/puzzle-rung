@@ -346,11 +346,11 @@ export function aboutPage() {
 }
 
 export function privacyPage() {
-  const title = 'Privacy: Puzzle Rung Uses No Cookies and No Tracking';
-  const description = 'Puzzle Rung sets no cookies and runs no analytics or ads. Your puzzle progress stays in your own browser.';
+  const title = 'Privacy: What Puzzle Rung Collects';
+  const description = 'Puzzle Rung counts visits with Google Analytics and runs no ads. Your puzzle progress stays in your own browser.';
   const body = `<h1>Privacy</h1>
-<p>Last updated December 11, 2026.</p>
-<ul class="list"><li>No cookies, no analytics, no ads, no accounts.</li><li>Your progress on each puzzle (marks, time, hints opened) is saved in your own browser's local storage so you can come back to it. It never leaves your device. Clearing your browser data removes it.</li><li>Our host (Render) keeps standard server logs, such as IP addresses, for security.</li><li>Links to the App Store and Google Play carry a campaign tag, so the stores can tell us how many people came from this site. They don't tell us who you are.</li></ul>
+<p>Last updated December 12, 2026.</p>
+<ul class="list"><li>No ads, no accounts.</li><li>We use Google Analytics to count visits: which pages are viewed, the rough country and the type of device. We don't run ads or sell data. In the EU, UK and Switzerland it runs without analytics cookies. Elsewhere Google Analytics may set its own cookies; we set no other cookies.</li><li>Your progress on each puzzle (marks, time, hints opened) is saved in your own browser's local storage so you can come back to it. It never leaves your device. Clearing your browser data removes it.</li><li>Our host (Render) keeps standard server logs, such as IP addresses, for security.</li><li>Links to the App Store and Google Play carry a campaign tag, so the stores can tell us how many people came from this site. They don't tell us who you are.</li></ul>
 <p>Questions: contact@idealailabs.com</p>`;
   return { path: '/privacy/', title, description, html: page({ path: '/privacy/', title, description, body }) };
 }

@@ -71,7 +71,7 @@ node --test
 | `/archive/` | Every published day |
 | `/how-to-solve-crown-puzzles/` | The five solving techniques, each drawn on a real grid |
 | `/guides/` and `/guides/<slug>/` | Evergreen how-to guides, one module each in `src/guides/` (format in the header of `src/guides.mjs`). A guide goes live on its `published` date; other pages link to it only from then (`guideLink` in `src/layout.mjs`). Worked examples are at least two days old (a test checks) |
-| `/about/`, `/privacy/` | Who runs it (contact@idealailabs.com); no cookies, progress in the browser only |
+| `/about/`, `/privacy/` | Who runs it (contact@idealailabs.com); Google Analytics counts visits, no ads, progress in the browser only |
 
 ## Settings (Render environment)
 
