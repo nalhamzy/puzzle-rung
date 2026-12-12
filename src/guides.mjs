@@ -14,6 +14,9 @@
 // A guide only goes live on or after its `published` date. Guides must be genuinely useful on
 // their own and use our own puzzles as examples: no thin or mass-produced pages, and never
 // another company's puzzle names, text or grids (a test fails the build if a page names them).
+// Worked examples must be at least two days old: today's puzzle is live, and a visitor whose local
+// date is still yesterday may be playing yesterday's on the home page (a test checks the answers).
+// Pages link to a guide only once it is live: use guideLink(slug, text) from layout.mjs.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

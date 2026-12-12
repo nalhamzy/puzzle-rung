@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { build } from '../src/build.mjs';
-import { publishedThrough } from '../src/dates.mjs';
+import { build, loadData } from '../src/build.mjs';
+import { addDays, publishedThrough } from '../src/dates.mjs';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'pr-build-'));
 
@@ -64,6 +64,26 @@ test('guides: bad fields are refused, a good guide renders with one h1', async (
   assert.equal(pg.path, '/guides/example-guide/');
   assert.equal((pg.html.match(/<h1[\s>]/g) || []).length, 1);
   assert.ok(pg.html.includes('<p>2 clues</p>') && pg.html.includes("Today's cryptic clue"));
+});
+
+test('guides never show the answer to today\'s or yesterday\'s puzzles', () => {
+  const out = tmp();
+  try {
+    for (const when of ['2026-12-17T05:00:00Z', '2027-03-01T05:00:00Z']) {
+      const r = build({ now: new Date(when), out, quiet: true });
+      const { clues } = loadData();
+      const days = [r.through, addDays(r.through, -1)];
+      const guides = r.pages.filter((pg) => pg.path.startsWith('/guides/') && pg.path !== '/guides/');
+      assert.ok(guides.length >= 4, when);
+      for (const d of days) {
+        const c = clues.find((x) => x.date === d);
+        for (const pg of guides) {
+          assert.ok(!pg.html.includes(`Answer: <b>${c.a}</b>`), `${pg.path} shows the ${d} answer`);
+          assert.ok(!pg.html.includes(`/cryptic-clue/${d}/`) && !pg.html.includes(`/crown/${d}/`), `${pg.path} links the ${d} puzzle as an example`);
+        }
+      }
+    }
+  } finally { fs.rmSync(out, { recursive: true, force: true }); }
 });
 
 test('store links carry campaign tags Apple and Google accept', async () => {
