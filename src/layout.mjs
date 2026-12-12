@@ -66,6 +66,11 @@ const BASE_NAV = [['/', 'Today'], ['/crown/', 'Crown grid'], ['/cryptic-clue/', 
 let NAV = BASE_NAV;
 /** The Guides menu item appears once at least one guide is live. */
 export function setGuidesNav(on) { NAV = on ? [...BASE_NAV, ['/guides/', 'Guides']] : BASE_NAV; }
+let LIVE_GUIDES = new Set();
+/** The build tells the page builders which guides are live, so they only link to live ones. */
+export function setLiveGuides(slugs) { LIVE_GUIDES = new Set(slugs); setGuidesNav(LIVE_GUIDES.size > 0); }
+/** A link to a guide if it is live, else ''. */
+export const guideLink = (slug, text) => (LIVE_GUIDES.has(slug) ? `<a href="/guides/${slug}/">${esc(text)}</a>` : '');
 
 export function appCard(key, campaign, heading) {
   const a = APPS[key];

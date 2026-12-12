@@ -1,6 +1,6 @@
 // Page builders. Each returns {path, title, description, html}. build.mjs checks every page.
 import { APPS, SITE } from './config.mjs';
-import { AREA_COLORS, appCard, esc, page } from './layout.mjs';
+import { AREA_COLORS, appCard, esc, guideLink, page } from './layout.mjs';
 import { addDays, dayNumber, longDate, mediumDate, monthName, shortDate, weekday } from './dates.mjs';
 import { AREA_NAMES, LEVEL, LogicState, explain, solveSteps } from './crown/engine.mjs';
 import { boardMarkup } from './crown/board.mjs';
@@ -115,7 +115,7 @@ ${crownPlayBlock(p)}
 <p>Open only what you need. Each hint is stronger than the one before, and every one was checked against the solution before it went live.</p>
 ${ladderHtml(ladder, 'The full solution')}
 <h2>About this grid</h2>
-<p>This ${size} grid has exactly one solution, checked by a solver, and you can finish it by logic alone: no guessing. Our solver needs ${f.steps} sure steps (${list}). The hardest is <a href="/how-to-solve-crown-puzzles/#${f.hardest}">${TECH_NAME[f.hardest]}</a>.</p>
+<p>This ${size} grid has exactly one solution, checked by a solver, and you can finish it by logic alone: no guessing. Our solver needs ${f.steps} sure steps (${list}). The hardest is <a href="/how-to-solve-crown-puzzles/#${f.hardest}">${TECH_NAME[f.hardest]}</a>.${guideLink('star-battle-puzzle', 'a full grid solved one picture at a time') ? ` New to this kind of puzzle? See the rules and ${guideLink('star-battle-puzzle', 'a full grid solved one picture at a time')}.` : ''}</p>
 ${prevNext('crown', p.date, ctx.first, ctx.last)}
 ${appCard('logicgrids', 'crown-day', 'Want more grids? Logic Grids, our app')}
 ${dataScript(crownData(p, ladder))}`;
@@ -134,7 +134,7 @@ ${miniSvg(t, `Today's ${t.n} by ${t.n} grid`)}
 <p class="bar"><a class="btn p" href="/crown/${t.date}/">Play today's ${t.n}×${t.n} ${DIFF[t.d].toLowerCase()} grid</a></p></section>
 <h2>How to play</h2>
 <ul class="list"><li>One crown in each row and each column.</li><li>One crown in each coloured area.</li><li>Crowns never touch each other, not even diagonally.</li><li>Tap once to mark a cell with a dot (no crown here), twice for a crown. Stuck? "Next step" shows a sure move and why.</li></ul>
-<p>New to these? Read <a href="/how-to-solve-crown-puzzles/">how to solve crown puzzles</a>: five techniques, with pictures from real grids.</p>
+<p>New to these? Read <a href="/how-to-solve-crown-puzzles/">how to solve crown puzzles</a>: five techniques, with pictures from real grids.${guideLink('star-battle-puzzle', 'Star Battle puzzle guide') ? ` The ${guideLink('star-battle-puzzle', 'Star Battle puzzle guide')} solves a whole easy grid step by step.` : ''}</p>
 <h2>The week</h2>
 <table><tr><th>Day</th><th>Size</th><th>Level</th></tr>
 <tr><td>Monday</td><td>7×7</td><td>Easy</td></tr><tr><td>Tuesday</td><td>7×7</td><td>Medium</td></tr><tr><td>Wednesday</td><td>8×8</td><td>Medium</td></tr><tr><td>Thursday</td><td>8×8</td><td>Hard</td></tr><tr><td>Friday</td><td>9×9</td><td>Medium</td></tr><tr><td>Saturday</td><td>9×9</td><td>Hard</td></tr><tr><td>Sunday</td><td>8×8</td><td>Medium</td></tr></table>
@@ -142,7 +142,7 @@ ${miniSvg(t, `Today's ${t.n} by ${t.n} grid`)}
 <ul class="list">${recent.map((p) => `<li><a href="/crown/${p.date}/">#${dayNumber(p.date)} · ${weekday(p.date)}, ${shortDate(p.date)}</a> <span class="muted">${p.n}×${p.n} ${DIFF[p.d].toLowerCase()}</span></li>`).join('')}</ul>
 <p><a href="/archive/">Every grid in the archive</a></p>
 <h2>Questions</h2>
-<h3>What kind of puzzle is this?</h3><p>It is the classic one-star Star Battle: an n×n board split into n coloured areas, with one star (here a crown) in every row, column and area, and no two touching. Many apps and sites use the same rules. ${SITE.name} makes its own grids and is not affiliated with any other game.</p>
+<h3>What kind of puzzle is this?</h3><p>It is the classic one-star Star Battle: an n×n board split into n coloured areas, with one star (here a crown) in every row, column and area, and no two touching. Many apps and sites use the same rules. ${SITE.name} makes its own grids and is not affiliated with any other game.${guideLink('star-battle-puzzle', 'Where Star Battle comes from') ? ` ${guideLink('star-battle-puzzle', 'Where Star Battle comes from')}, and the full rules.` : ''}</p>
 <h3>When does a new grid come out?</h3><p>Every day at midnight where you are. The grid is the same for everyone that day, so you can compare times.</p>
 <h3>Is there a way to play more?</h3><p>Our app Logic Grids has a daily grid, a 300-level journey and a weekly 9×9.</p>
 ${appCard('logicgrids', 'crown-hub')}`;

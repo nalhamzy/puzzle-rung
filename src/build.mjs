@@ -17,7 +17,7 @@ import { crownLadder, crypticLadder } from './hints/ladders.mjs';
 import { checkCrownLadder, checkCrypticLadder, spoilsInMeta } from './hints/check.mjs';
 import * as P from './pages.mjs';
 import { GUIDES, guidePage, guideProblems, guidesHub, kit } from './guides.mjs';
-import { setGuidesNav } from './layout.mjs';
+import { setLiveGuides } from './layout.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIFF = ['easy', 'medium', 'hard'];
@@ -63,7 +63,7 @@ export function build({ now = new Date(), out = path.join(ROOT, 'dist'), quiet =
 
   const liveGuides = GUIDES.filter((g) => g.published && g.published <= through);
   for (const g of GUIDES) for (const e of guideProblems(g)) problems.push(`guide ${g.file}: ${e}`);
-  setGuidesNav(liveGuides.length > 0);
+  setLiveGuides(liveGuides.map((g) => g.slug));
 
   const todayCrown = pubCrowns[pubCrowns.length - 1], todayClue = pubClues[pubClues.length - 1];
   const ctxC = { first: pubCrowns[0].date, last: todayCrown.date }, ctxQ = { first: pubClues[0].date, last: todayClue.date };
