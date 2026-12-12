@@ -95,3 +95,19 @@ test('store links carry campaign tags Apple and Google accept', async () => {
   const g = new URL(playUrl('logicgrids', 'home'));
   assert.equal(g.searchParams.get('referrer'), 'utm_source=puzzlerung&utm_medium=web&utm_campaign=home');
 });
+
+test('every guide builds on its publish date with a worked example from our own puzzles', async () => {
+  const { GUIDES } = await import('../src/guides.mjs');
+  const out = tmp();
+  try {
+    for (const g of GUIDES) {
+      const r = build({ now: new Date(`${g.published}T05:00:00Z`), out, quiet: true });
+      assert.deepEqual(r.problems, [], g.slug);
+      const pg = r.pages.find((p) => p.path === `/guides/${g.slug}/`);
+      assert.ok(pg, `${g.slug} is live on ${g.published}`);
+      assert.ok(/href="\/(cryptic-clue|crown)\/\d{4}-\d{2}-\d{2}\/"/.test(pg.html), `${g.slug} links a past puzzle as a worked example on ${g.published}`);
+      const before = build({ now: new Date(`${addDays(g.published, -1)}T05:00:00Z`), out, quiet: true });
+      assert.ok(!before.pages.some((p) => p.path === `/guides/${g.slug}/` || p.html.includes(`/guides/${g.slug}/`)), `${g.slug} is neither live nor linked before ${g.published}`);
+    }
+  } finally { fs.rmSync(out, { recursive: true, force: true }); }
+});
