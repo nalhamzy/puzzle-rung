@@ -39,7 +39,7 @@ function edges(p, s) {
 }
 
 /** A board state with one deduction drawn on it (technique guide). */
-function stepSvg(p, state, d, label) {
+export function stepSvg(p, state, d, label) {
   const { n, regions } = p, s = 10;
   let body = '';
   for (let i = 0; i < n * n; i++) {
