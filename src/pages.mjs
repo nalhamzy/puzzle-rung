@@ -306,12 +306,19 @@ export function techniquesPage(crowns) {
   const description = 'The five logic steps that solve every crown grid (one-star Star Battle), from the easy blocks to group confinement, each shown on a real puzzle.';
   const body = `<h1>How to solve crown puzzles</h1>
 <p class="lead">Every daily grid here can be finished with five kinds of step, and never needs a guess. These are the same steps our "Next step" button and our hints use. Each picture is a real moment from one of our grids: blue outlines show the cells the reason is about, red crosses the cells it rules out, a green ring the crown it places.</p>
+<h2>The rules</h2>
+<p>Put one crown in every row, every column and every coloured area. Crowns never touch each other, not even at a corner. These are the classic one-star Star Battle rules, and every technique below follows from them.${guideLink('star-battle-puzzle', 'the Star Battle puzzle guide') ? ` To watch all of it come together on one grid, see ${guideLink('star-battle-puzzle', 'the Star Battle puzzle guide')}, which solves an easy 7×7 grid one picture at a time.` : ''}</p>
 ${want.filter((t) => found[t]).map((t, i) => `<h2 id="${t}">${i + 1}. ${blurb[t][0]}</h2>
 <p>${esc(blurb[t][1])}</p>
 ${found[t].svg}
 <p class="small muted">From <a href="/crown/${found[t].p.date}/">grid #${dayNumber(found[t].p.date)}</a>: ${esc(found[t].text)}</p>`).join('\n')}
 <h2>Order of attack</h2>
 <ol class="list"><li>Look for tiny areas and areas squeezed into one row or column (confinement).</li><li>Every time you place a crown, dot everything it blocks.</li><li>Scan rows, columns and areas for a last open cell.</li><li>When nothing is left, test cells that touch a nearly full area (touches all).</li><li>On hard grids, look for two or three areas that share the same lines (group confinement).</li></ol>
+<h2>Questions</h2>
+<h3>Which technique should I look for first?</h3><p>Confinement: tiny areas and areas squeezed into one row or column. Then dot everything each new crown blocks, and scan for a last open cell.</p>
+<h3>Do I ever need to guess?</h3><p>No. Every grid here has exactly one solution, and a solver checked that these five kinds of step reach it. If you are stuck, a sure step exists that you haven't seen yet.</p>
+<h3>Why do the late-week grids feel harder?</h3><p>They are bigger (9×9 on Friday and Saturday), and the hard grids (Thursday and Saturday) tend to need touches all or group confinement, which ask you to look at several areas at once.</p>
+<h3>Where can I practise?</h3><p>Monday's 7×7 easy grids are the gentlest. Every past grid is in the <a href="/archive/">archive</a>, each with its own hint ladder.</p>
 <p><a class="btn p" href="/crown/">Try today's grid</a></p>
 ${appCard('logicgrids', 'how-to')}`;
   return { path: '/how-to-solve-crown-puzzles/', title, description, html: page({ path: '/how-to-solve-crown-puzzles/', title, description, nav: '/how-to-solve-crown-puzzles/', body }) };
