@@ -5,6 +5,7 @@
 // marked from the clue's checked annotation (data/cryptic.json). Nothing here is written by hand
 // per clue, so new days and new types join by themselves.
 import { addDays } from '../dates.mjs';
+import { guideLink } from '../layout.mjs';
 
 const ORDER = ['Hidden word', 'Initial letters', 'Charade', 'Double definition', 'Anagram', 'Alternate letters', 'Container', 'Homophone', 'Deletion'];
 const ABOUT = {
@@ -24,6 +25,8 @@ const HOW = {
   curtail: 'last letter off', behead: 'first letter off',
 };
 const KIND = { abbr: 'abbreviation', syn: 'synonym', lit: 'as written' };
+// The guide that goes deeper on a type (linked only once it is live).
+const DEEPER = { Charade: ['charade-clues', 'how charade clues work'], Anagram: ['anagram-indicators', 'anagram indicators'], Container: ['container-indicators', 'container indicators'], Homophone: ['homophone-indicators', 'homophone indicators'] };
 const slug = (t) => t.toLowerCase().replace(/[^a-z]+/g, '-');
 
 /** The clue with its parts marked: definition underlined, indicators bold, pieces highlighted. */
@@ -82,7 +85,7 @@ ${(c.pieces || []).length ? `<ul class="list">${parts(c)}</ul>` : `<p>Two defini
       const all = past.filter((c) => c.type === t);
       const shown = all.slice(-6).reverse();
       return `<h2 id="${slug(t)}">${esc(t)} examples</h2>
-<p>${esc(ABOUT[t] || '')}${all.length > shown.length ? ` The newest ${shown.length} of ${all.length}; the rest are in the <a href="/archive/">archive</a>, grouped by type.` : ''}</p>
+<p>${esc(ABOUT[t] || '')}${DEEPER[t] && guideLink(...DEEPER[t]) ? ` More: ${guideLink(...DEEPER[t])}.` : ''}${all.length > shown.length ? ` The newest ${shown.length} of ${all.length}; the rest are in the <a href="/archive/">archive</a>, grouped by type.` : ''}</p>
 ${shown.map(one).join('\n')}`;
     }).join('\n');
 

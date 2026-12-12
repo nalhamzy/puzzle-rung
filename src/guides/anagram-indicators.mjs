@@ -5,6 +5,7 @@
 // yesterday's on the home page). Conventions come from the sources below; the word families and the
 // solving method are ours.
 import { addDays } from '../dates.mjs';
+import { guideLink } from '../layout.mjs';
 
 const FAMILIES = [
   ['Change and making', 'Something is rebuilt or made from the letters.', 'reworked, redesigned, rebuilt, reformed, rearranged, altered, converted, edited, designed, invented, engineered, built, made, worked out, developed'],
@@ -57,7 +58,7 @@ ${examples ? `<h2>Worked examples from our clues</h2>\n<p>Each of these is a pas
 <table><tr><th>Family</th><th>The idea</th><th>Examples</th></tr>
 ${FAMILIES.map(([f, idea, words]) => `<tr><td><b>${esc(f)}</b></td><td>${esc(idea)}</td><td>${esc(words)}</td></tr>`).join('\n')}
 </table>
-<p class="small">Watch for double duty: “new” can also be the letter N, “odd” can mean alternate letters, and “broadcast” can mean a word that sounds like another. Words such as “cooked” or “drunk” sometimes appear in a clue only for the story it tells, so always check the letters.</p>
+<p class="small">Watch for double duty: “new” can also be the letter N, “odd” can mean alternate letters, and “broadcast” can mean a word that sounds like another${guideLink('homophone-indicators', 'x') ? ` (see ${guideLink('homophone-indicators', 'homophone indicators')})` : ''}. Words such as “cooked” or “drunk” sometimes appear in a clue only for the story it tells, so always check the letters.</p>
 
 <h2>How to find the fodder</h2>
 <ul class="list">

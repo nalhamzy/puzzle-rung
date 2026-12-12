@@ -4,6 +4,7 @@
 // past clues that use one (pieces with base_kind 'abbr'), at least two days old, never today's or
 // yesterday's.
 import { addDays } from '../dates.mjs';
+import { guideLink } from '../layout.mjs';
 
 const GROUPS = [
   {
@@ -94,7 +95,7 @@ ${g.rows.map(([w, l]) => `<tr><td>${esc(w)}</td><td><b>${esc(l)}</b></td></tr>`)
 <li><b>Think in families.</b> A direction is a compass letter, a number is a Roman numeral, a metal is an element symbol.</li>
 <li><b>Check the whole answer.</b> The pieces must build the answer letter by letter and the definition must fit it. If only one half works, keep looking.</li>
 </ul>
-<p>Abbreviations mostly appear in charades, where pieces sit in a row, and in containers, where one piece goes inside another. The <a href="/guides/cryptic-crossword-indicators/">indicators guide</a> covers how to tell which, and <a href="/guides/how-to-solve-cryptic-crossword-clues/">how to solve cryptic crossword clues</a> puts it all into a four-step routine.</p>`;
+<p>Abbreviations mostly appear in ${guideLink('charade-clues', 'charades') || 'charades'}, where pieces sit in a row, and in ${guideLink('container-indicators', 'containers') || 'containers'}, where one piece goes inside another. The <a href="/guides/cryptic-crossword-indicators/">indicators guide</a> covers how to tell which, and <a href="/guides/how-to-solve-cryptic-crossword-clues/">how to solve cryptic crossword clues</a> puts it all into a four-step routine.</p>`;
   },
   faq: [
     { q: 'Why does “wife” mean W in a cryptic crossword?', a: 'Cryptic clues use ordinary dictionary abbreviations as single-letter pieces, and W is a standard dictionary abbreviation for wife.' },

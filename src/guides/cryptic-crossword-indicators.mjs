@@ -6,10 +6,11 @@
 // New types (anagram, container, homophone...) join the page by themselves once such a clue is
 // two days old.
 import { addDays } from '../dates.mjs';
+import { guideLink } from '../layout.mjs';
 
 const TYPES = [
   {
-    type: 'Anagram', id: 'anagram', what: 'Rearrange a run of letters that sits in the clue (the fodder).',
+    type: 'Anagram', id: 'anagram', guide: 'anagram-indicators', what: 'Rearrange a run of letters that sits in the clue (the fodder).',
     words: 'broken, damaged, mixed, confused, upset, wild, crazy, odd, novel, cooked, drunk, dancing, shredded, spoiled, smashed, rearranged, designed, invented, engineered, built, edited, out of sorts, askew',
     watch: 'Anything that suggests change, movement, damage or something amiss. The indicator sits right before or right after the fodder, and the fodder has exactly as many letters as the answer.',
   },
@@ -34,7 +35,7 @@ const TYPES = [
     watch: '“Odd” means the 1st, 3rd, 5th... letters; “even” the 2nd, 4th, 6th... “Odd” can also be an anagram indicator, so try both.',
   },
   {
-    type: 'Container', id: 'container', what: 'Put one piece inside another.',
+    type: 'Container', id: 'container', guide: 'container-indicators', what: 'Put one piece inside another.',
     words: 'inside, in, into, around, about, outside, clutching, holding, keeping, hugging, possessing, devouring, acquiring, occupying, enters, getting into, set in, amidst',
     watch: 'Check which piece goes inside: “A around B” and “B in A” give the same answer.',
   },
@@ -44,7 +45,7 @@ const TYPES = [
     watch: 'Across answers read left to right, so “west” and “left” mean backwards; down answers read top to bottom, so “up” and “rising” do.',
   },
   {
-    type: 'Homophone', id: 'homophone', what: 'The answer sounds like another word.',
+    type: 'Homophone', id: 'homophone', guide: 'homophone-indicators', what: 'The answer sounds like another word.',
     words: 'reportedly, they say, we hear, I hear, said, sounds like, by the sound of it, aloud, audibly, vocal, on the radio, on the air, broadcast',
     watch: 'Always a word about speaking or hearing. It sits next to the word you say aloud, not next to the definition. “Broadcast” can also mean an anagram.',
   },
@@ -54,7 +55,7 @@ const TYPES = [
     watch: 'Work out the full word first, then take away what the indicator says.',
   },
   {
-    type: 'Charade', id: 'charade', what: 'Build the answer from pieces placed one after another.',
+    type: 'Charade', id: 'charade', guide: 'charade-clues', what: 'Build the answer from pieces placed one after another.',
     words: 'often none at all; sometimes on, after, with, next to, joining, before, or (in down clues) above and over',
     watch: 'No indicator usually means pieces in a row. Short words often stand for single letters: see the abbreviations guide.',
   },
@@ -102,7 +103,7 @@ export default {
       return `<h3 id="${t.id}">${esc(t.type)}</h3>
 <p>${esc(t.what)}</p>
 <p><b>Indicators:</b> ${esc(t.words)}.</p>
-<p class="small">${esc(t.watch)}</p>
+<p class="small">${esc(t.watch)}${t.guide && guideLink(t.guide, 'x') ? ` More in the full guide: ${guideLink(t.guide, `${t.type.toLowerCase()} ${t.guide === 'charade-clues' ? 'clues' : 'indicators'}`)}.` : ''}</p>
 ${ex.map(example).join('\n')}`;
     }).join('\n');
 

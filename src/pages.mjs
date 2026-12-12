@@ -157,7 +157,10 @@ function crypticGuides() {
     guideLink('how-to-solve-cryptic-crossword-clues', 'how to solve cryptic clues'),
     guideLink('cryptic-crossword-examples', 'example clues explained'),
     guideLink('cryptic-crossword-indicators', 'indicator words by clue type'),
+    guideLink('charade-clues', 'charade clues'),
     guideLink('anagram-indicators', 'anagram indicators'),
+    guideLink('container-indicators', 'container indicators'),
+    guideLink('homophone-indicators', 'homophone indicators'),
     guideLink('cryptic-crossword-abbreviations', 'common abbreviations'),
   ].filter(Boolean).join(' · ');
 }

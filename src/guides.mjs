@@ -61,7 +61,7 @@ export function guidesHub(gs) {
   const description = 'Plain guides to solving crown logic grids and cryptic crossword clues, with worked examples from our own daily puzzles.';
   const item = (g) => `<li><a href="/guides/${g.slug}/">${esc(g.h1)}</a><br><span class="small muted">${esc(g.description)}</span></li>`;
   // Learning order: the routine first, then the parts it is made of; guides not listed go last.
-  const ORDER = ['how-to-solve-cryptic-crossword-clues', 'cryptic-crossword-examples', 'cryptic-crossword-indicators', 'anagram-indicators', 'cryptic-crossword-abbreviations'];
+  const ORDER = ['how-to-solve-cryptic-crossword-clues', 'cryptic-crossword-examples', 'cryptic-crossword-indicators', 'charade-clues', 'anagram-indicators', 'container-indicators', 'homophone-indicators', 'cryptic-crossword-abbreviations'];
   const rank = (g) => (ORDER.includes(g.slug) ? ORDER.indexOf(g.slug) : ORDER.length);
   const crown = gs.filter((g) => g.app === 'logicgrids'), cryptic = gs.filter((g) => g.app !== 'logicgrids').sort((a, b) => rank(a) - rank(b));
   const body = `<h1>Puzzle guides</h1>
