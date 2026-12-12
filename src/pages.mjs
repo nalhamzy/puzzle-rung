@@ -151,6 +151,16 @@ ${appCard('logicgrids', 'crown-hub')}`;
 
 // ---------------------------------------------------------------- cryptic pages
 
+/** Links to the live cryptic guides, joined into one line ('' if none is live). */
+function crypticGuides() {
+  return [
+    guideLink('how-to-solve-cryptic-crossword-clues', 'how to solve cryptic clues'),
+    guideLink('cryptic-crossword-indicators', 'indicator words by clue type'),
+    guideLink('anagram-indicators', 'anagram indicators'),
+    guideLink('cryptic-crossword-abbreviations', 'common abbreviations'),
+  ].filter(Boolean).join(' · ');
+}
+
 export function crypticPlayBlock(c) {
   const len = c.a.length;
   return `<div class="play" data-puzzle="cryptic">
@@ -185,7 +195,7 @@ ${crypticPlayBlock(c)}
 <p>Open only what you need. Each hint gives away a little more, and every one was checked against the answer before it went live.</p>
 ${ladderHtml(ladder, 'The answer and explanation')}
 <h2>How cryptic clues work</h2>
-<p>A cryptic clue has two halves: a plain definition at one end, and wordplay that builds the same answer from the other words. Find the definition first, then make the wordplay give you a word that fits it. This clue was checked letter by letter by the same engine that writes the clues for our Cryptic Daily app. New to cryptics? <a href="https://nalhamzy.github.io/cryptic/learn/">Read the free beginner's guide</a>.</p>
+<p>A cryptic clue has two halves: a plain definition at one end, and wordplay that builds the same answer from the other words. Find the definition first, then make the wordplay give you a word that fits it. This clue was checked letter by letter by the same engine that writes the clues for our Cryptic Daily app.${crypticGuides() ? ` Learn more: ${crypticGuides()}.` : ''} New to cryptics? <a href="https://nalhamzy.github.io/cryptic/learn/">Read the free beginner's guide</a>.</p>
 ${prevNext('cryptic', c.date, ctx.first, ctx.last)}
 ${appCard('cryptic', 'cryptic-day', 'Want a whole puzzle? Cryptic Daily, our app')}
 ${dataScript(crypticData(c, ladder))}`;
@@ -206,7 +216,7 @@ export function crypticHub(today, recent) {
 <h2>Recent clues</h2>
 <ul class="list">${recent.map((c) => `<li><a href="/cryptic-clue/${c.date}/">#${dayNumber(c.date)} · ${shortDate(c.date)}</a>: <span class="muted">${esc(c.clue)} ${esc(c.en)}</span></li>`).join('')}</ul>
 <p><a href="/archive/">Every clue in the archive</a></p>
-<h2>Questions</h2>
+${crypticGuides() ? `<h2>Learn to solve them</h2>\n<p>${crypticGuides()}.</p>\n` : ''}<h2>Questions</h2>
 <h3>Where do the clues come from?</h3><p>From the clue bank of Cryptic Daily, our crossword app. Every clue is stored with its wordplay spelled out and proven by a checker: the anagram letters, the hidden word, every abbreviation. It is the same clue of the day as on the Cryptic Daily site.</p>
 <h3>British or American?</h3><p>Cryptic crosswords come from Britain, and a few clues use British abbreviations. The hints explain each one.</p>
 ${appCard('cryptic', 'cryptic-hub')}`;

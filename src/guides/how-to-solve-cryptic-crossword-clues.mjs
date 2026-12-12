@@ -82,7 +82,7 @@ export default {
 ${exampleHtml}
 
 <h2>Cheat sheet: clue types and the words that signal them</h2>
-<p>The words in the last column are examples, not a complete list. Setters use many others that mean the same thing.</p>
+<p>The words in the last column are examples, not a complete list. Setters use many others that mean the same thing. For longer lists, the tricky words that do more than one job, and a worked clue for each type, see <a href="/guides/cryptic-crossword-indicators/">cryptic crossword indicators</a>.</p>
 <table><tr><th>Type</th><th>What to do</th><th>Indicator words</th></tr>
 ${TYPES.map(([t, w, i]) => `<tr><td><b>${esc(t)}</b></td><td>${esc(w)}</td><td>${esc(i)}</td></tr>`).join('\n')}
 </table>
@@ -91,7 +91,7 @@ ${TYPES.map(([t, w, i]) => `<tr><td><b>${esc(t)}</b></td><td>${esc(w)}</td><td>$
 <ul class="list">
 <li><b>Read past the punctuation.</b> A comma can sit in the middle of the wordplay, as in example 4.</li>
 <li><b>Swap the ends.</b> If the first word won't work as the definition, try the last word, and the other way round.</li>
-<li><b>Learn the shorthand.</b> Cryptic crosswords began in the United Kingdom, where they are particularly popular, so many clues use British abbreviations: “new” is N, “time” is T, “right” is R.</li>
+<li><b>Learn the shorthand.</b> Cryptic crosswords began in the United Kingdom, where they are particularly popular, so many clues use British abbreviations: “new” is N, “time” is T, “right” is R. The <a href="/guides/cryptic-crossword-abbreviations/">abbreviations guide</a> groups the common ones by topic.</li>
 <li><b>Take one hint, not the answer.</b> Our daily clue has a hint ladder: the clue type, then the definition, then the wordplay, then the first letter. Open one rung at a time and stop as soon as you see it.</li>
 </ul>
 
@@ -108,6 +108,6 @@ ${TYPES.map(([t, w, i]) => `<tr><td><b>${esc(t)}</b></td><td>${esc(w)}</td><td>$
     { name: 'Wikipedia: Cryptic crossword', url: 'https://en.wikipedia.org/wiki/Cryptic_crossword' },
     { name: 'Wikipedia: Crossword abbreviations', url: 'https://en.wikipedia.org/wiki/Crossword_abbreviations' },
   ],
-  related: ['/cryptic-clue/', '/archive/', '/'],
+  related: ['/cryptic-clue/', '/guides/cryptic-crossword-indicators/', '/guides/cryptic-crossword-abbreviations/', '/archive/', '/'],
   app: 'cryptic',
 };
