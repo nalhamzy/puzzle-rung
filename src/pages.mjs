@@ -155,6 +155,7 @@ ${appCard('logicgrids', 'crown-hub')}`;
 function crypticGuides() {
   return [
     guideLink('how-to-solve-cryptic-crossword-clues', 'how to solve cryptic clues'),
+    guideLink('cryptic-crossword-examples', 'example clues explained'),
     guideLink('cryptic-crossword-indicators', 'indicator words by clue type'),
     guideLink('anagram-indicators', 'anagram indicators'),
     guideLink('cryptic-crossword-abbreviations', 'common abbreviations'),
