@@ -56,10 +56,22 @@ ${g.app ? appCard(g.app, `guide-${g.slug}`) : ''}`;
 export function guidesHub(gs) {
   const title = 'Puzzle Guides: Crown Grids and Cryptic Clues';
   const description = 'Plain guides to solving crown logic grids and cryptic crossword clues, with worked examples from our own daily puzzles.';
+  const item = (g) => `<li><a href="/guides/${g.slug}/">${esc(g.h1)}</a><br><span class="small muted">${esc(g.description)}</span></li>`;
+  // Learning order: the routine first, then the parts it is made of; guides not listed go last.
+  const ORDER = ['how-to-solve-cryptic-crossword-clues', 'cryptic-crossword-indicators', 'anagram-indicators', 'cryptic-crossword-abbreviations'];
+  const rank = (g) => (ORDER.includes(g.slug) ? ORDER.indexOf(g.slug) : ORDER.length);
+  const crown = gs.filter((g) => g.app === 'logicgrids'), cryptic = gs.filter((g) => g.app !== 'logicgrids').sort((a, b) => rank(a) - rank(b));
   const body = `<h1>Puzzle guides</h1>
-<p class="lead">How to solve our two daily puzzles, step by step, with real examples.</p>
-<ul class="list">${gs.map((g) => `<li><a href="/guides/${g.slug}/">${esc(g.h1)}</a><br><span class="small muted">${esc(g.description)}</span></li>`).join('')}
-<li><a href="/how-to-solve-crown-puzzles/">How to solve crown puzzles</a><br><span class="small muted">The five logic steps, each drawn on a real grid.</span></li></ul>`;
+<p class="lead">How to solve our two daily puzzles, step by step, with real examples from past days.</p>
+<h2>Crown grids (Star Battle rules)</h2>
+<p>One crown in every row, column and coloured area, none touching. Start with the rules and a full solve, then learn the five techniques.</p>
+<ul class="list">${crown.map(item).join('')}
+<li><a href="/how-to-solve-crown-puzzles/">How to solve crown puzzles</a><br><span class="small muted">The five logic steps, each drawn on a real grid.</span></li></ul>
+<p><a href="/crown/">Play today's crown grid</a></p>
+${cryptic.length ? `<h2>Cryptic clues</h2>
+<p>Every cryptic clue is a definition plus wordplay. Start with the four-step routine, then learn the indicator words and abbreviations that the wordplay is made of.</p>
+<ul class="list">${cryptic.map(item).join('')}</ul>
+<p><a href="/cryptic-clue/">Try today's cryptic clue</a></p>` : ''}`;
   return { path: '/guides/', title, description, html: page({ path: '/guides/', title, description, nav: '/guides/', body }) };
 }
 
