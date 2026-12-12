@@ -4,6 +4,8 @@
 // Facts about crossword conventions come from the two sources below; the clue steps come from
 // the checked clue bank (data/cryptic.json).
 
+import { guideLink } from '../layout.mjs';
+
 const EXAMPLES = [
   {
     date: '2026-12-07', head: 'A hidden word',
@@ -41,11 +43,11 @@ const TYPES = [
 
 export default {
   slug: 'how-to-solve-cryptic-crossword-clues',
-  published: '2026-12-12',
-  title: 'How to Solve Cryptic Crossword Clues: 5 Worked Examples',
-  description: 'How to solve cryptic crossword clues in four steps, with five worked examples from our own daily clues and a cheat sheet of indicator words.',
-  h1: 'How to solve cryptic crossword clues',
-  lede: 'How to solve cryptic crossword clues: find the plain definition at one end, then make the rest of the clue build the same word. Here is a four-step routine, worked through on five real clues from our daily archive.',
+  published: '2026-12-12', updated: '2026-12-13',
+  title: "How to Solve Cryptic Crossword Clues: A Beginner's Guide",
+  description: 'New to cryptics? What a cryptic crossword is, how to solve cryptic crossword clues in four steps, five worked examples and a cheat sheet.',
+  h1: "How to solve cryptic crossword clues: a beginner's guide",
+  lede: 'New to cryptic crosswords? Here is how to solve cryptic crossword clues: find the plain definition at one end, then make the rest of the clue build the same word. Below are what a cryptic crossword is, a four-step routine, and five real clues from our daily archive worked through.',
   body(k) {
     const { esc } = k;
     const today = k.clues.length ? k.clues[k.clues.length - 1].date : '';
@@ -65,7 +67,11 @@ export default {
 </details>
 <p>${esc(e.lesson)}</p>`).join('\n');
 
-    return `<h2>Every cryptic clue is two clues in one</h2>
+    return `<h2>What is a cryptic crossword?</h2>
+<p>A cryptic crossword is a crossword in which every clue is a small word puzzle of its own. Cryptics began in Britain, where the first crosswords appeared around 1923, and they are still most popular there, and in Ireland and Commonwealth countries such as Australia, Canada, India, New Zealand and South Africa. In the United States they are rarer and turn up mainly in magazines.</p>
+<p>The grid looks different too. A typical cryptic grid is 15×15, and only about half of its squares are checked, that is, shared by an across and a down answer. In an American-style grid every letter is shared. So each cryptic clue has to be solvable mostly on its own, which is why every clue carries its answer twice.</p>
+
+<h2>Every cryptic clue is two clues in one</h2>
 <p>A cryptic clue gives you the same answer twice. One part is a plain definition, a synonym for the answer, and it usually sits at the very start or the very end of the clue. The rest is wordplay: instructions that build the same word from letters, pieces and abbreviations. Read normally, the clue makes a sentence (the surface reading) that is usually a distraction, so don't trust the picture it paints.</p>
 <p>The number in brackets is the letter count. Two numbers, such as (4,5), mean the answer is two words.</p>
 
@@ -96,9 +102,10 @@ ${TYPES.map(([t, w, i]) => `<tr><td><b>${esc(t)}</b></td><td>${esc(w)}</td><td>$
 </ul>
 
 <h2>Practice on today's clue</h2>
-<p>A new clue goes up every day at 04:00 UTC, the same for everyone. Try the routine on <a href="/cryptic-clue/">today's cryptic clue</a>, and work back through every earlier clue in the <a href="/archive/">archive</a>.</p>`;
+<p>A new clue goes up every day at 04:00 UTC, the same for everyone. Try the routine on <a href="/cryptic-clue/">today's cryptic clue</a>, and work back through every earlier clue in the <a href="/archive/">archive</a>.${guideLink('cryptic-crossword-examples', 'more examples, grouped by clue type') ? ` For ${guideLink('cryptic-crossword-examples', 'more examples, grouped by clue type')}, every past clue is marked up part by part.` : ''}</p>`;
   },
   faq: [
+    { q: 'What is a cryptic crossword?', a: 'A crossword in which every clue is a small word puzzle of its own. Each clue has a plain definition at one end and wordplay that builds the same answer.' },
     { q: 'Where is the definition in a cryptic clue?', a: 'It usually sits at the very start or the very end of the clue. The rest of the clue is wordplay that builds the same answer.' },
     { q: 'What does the number in brackets mean?', a: 'It is the letter count of the answer. Two numbers, such as (4,5), mean the answer is two words.' },
     { q: 'What is an indicator?', a: 'A word that tells you what kind of wordplay to use, such as “in part” for a hidden word or “initially” for first letters.' },
