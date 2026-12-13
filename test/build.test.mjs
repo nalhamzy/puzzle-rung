@@ -111,3 +111,23 @@ test('every guide builds on its publish date with a worked example from our own 
     }
   } finally { fs.rmSync(out, { recursive: true, force: true }); }
 });
+
+test('every page has one app bar on top, showing the app that matches the page', () => {
+  const out = tmp();
+  try {
+    const r = build({ now: new Date('2026-12-13T12:00:00Z'), out, quiet: true });
+    const shown = (html) => {
+      const bar = html.slice(html.indexOf('<div class="appbar'), html.indexOf('<header class="top">'));
+      return ['logicgrids', 'cryptic', 'spellbee'].filter((k) => bar.includes(`data-key="${k}"`));
+    };
+    for (const pg of r.pages) {
+      assert.equal((pg.html.match(/<div class="appbar[ "]/g) || []).length, 1, pg.path);
+      assert.ok(pg.html.indexOf('<div class="appbar') < pg.html.indexOf('<header class="top">'), pg.path);
+      const want = /^\/(crown\/|how-to-solve-crown|guides\/star-battle)/.test(pg.path) ? ['logicgrids']
+        : /^\/(cryptic-clue\/|guides\/(?!star-battle)[a-z])/.test(pg.path) ? ['cryptic'] : ['logicgrids', 'cryptic'];
+      assert.deepEqual(shown(pg.html), want, pg.path);
+    }
+    const home = r.pages.find((p) => p.path === '/').html;
+    assert.ok(home.includes('ct=puzzlerung-top-bar') && home.includes('utm_campaign%3Dtop-bar'));
+  } finally { fs.rmSync(out, { recursive: true, force: true }); }
+});

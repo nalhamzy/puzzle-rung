@@ -53,7 +53,7 @@ ${(g.related || []).length ? `<h2>Keep going</h2><ul class="list">${g.related.ma
 ${(g.sources || []).length ? `<p class="small muted">Sources: ${g.sources.map((s) => `<a href="${esc(s.url)}" rel="nofollow">${esc(s.name)}</a>`).join(' · ')}</p>` : ''}
 ${g.app ? appCard(g.app, `guide-${g.slug}`) : ''}`;
   const jsonld = { '@context': 'https://schema.org', '@type': 'Article', headline: g.h1, datePublished: g.published, dateModified: g.updated || g.published, author: { '@type': 'Organization', name: 'Ideal Intelligence' } };
-  return { path: p, title: g.title, description: g.description, published: g.updated || g.published, html: page({ path: p, title: g.title, description: g.description, nav: '/guides/', body, jsonld }) };
+  return { path: p, title: g.title, description: g.description, published: g.updated || g.published, html: page({ path: p, title: g.title, description: g.description, nav: '/guides/', body, jsonld, apps: ['logicgrids', 'cryptic'].includes(g.app) ? [g.app] : undefined }) };
 }
 
 export function guidesHub(gs) {
