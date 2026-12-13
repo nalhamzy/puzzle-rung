@@ -26,7 +26,7 @@ const HOW = {
 };
 const KIND = { abbr: 'abbreviation', syn: 'synonym', lit: 'as written' };
 // The guide that goes deeper on a type (linked only once it is live).
-const DEEPER = { Charade: ['charade-clues', 'how charade clues work'], Anagram: ['anagram-indicators', 'anagram indicators'], Container: ['container-indicators', 'container indicators'], Homophone: ['homophone-indicators', 'homophone indicators'] };
+const DEEPER = { 'Hidden word': ['hidden-word-clues', 'how hidden word clues work'], 'Double definition': ['double-definition-clues', 'how double definition clues work'], Charade: ['charade-clues', 'how charade clues work'], Anagram: ['anagram-indicators', 'anagram indicators'], Container: ['container-indicators', 'container indicators'], Homophone: ['homophone-indicators', 'homophone indicators'] };
 const slug = (t) => t.toLowerCase().replace(/[^a-z]+/g, '-');
 
 /** The clue with its parts marked: definition underlined, indicators bold, pieces highlighted. */

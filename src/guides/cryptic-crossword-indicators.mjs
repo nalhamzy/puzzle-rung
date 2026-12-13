@@ -15,7 +15,7 @@ const TYPES = [
     watch: 'Anything that suggests change, movement, damage or something amiss. The indicator sits right before or right after the fodder, and the fodder has exactly as many letters as the answer.',
   },
   {
-    type: 'Hidden word', id: 'hidden', what: 'The answer is spelled out inside the clue, across one or more words.',
+    type: 'Hidden word', id: 'hidden', guide: 'hidden-word-clues', what: 'The answer is spelled out inside the clue, across one or more words.',
     words: 'in part, part of, partially, some, a bit of, sample of, fragment, buried in, held in, held by, in, within, hides, conceals, essentially',
     watch: 'Read straight through the words next to the indicator, ignoring spaces and punctuation.',
   },
@@ -60,7 +60,7 @@ const TYPES = [
     watch: 'No indicator usually means pieces in a row. Short words often stand for single letters: see the abbreviations guide.',
   },
   {
-    type: 'Double definition', id: 'double', what: 'Two different meanings of one word, with no wordplay at all.',
+    type: 'Double definition', id: 'double', guide: 'double-definition-clues', what: 'Two different meanings of one word, with no wordplay at all.',
     words: 'none: at most a link word such as “for”, “and” or “is” between the two meanings',
     watch: 'If no word in the clue reads like an instruction, try two definitions. Two-word clues are very often this type.',
   },
@@ -103,7 +103,7 @@ export default {
       return `<h3 id="${t.id}">${esc(t.type)}</h3>
 <p>${esc(t.what)}</p>
 <p><b>Indicators:</b> ${esc(t.words)}.</p>
-<p class="small">${esc(t.watch)}${t.guide && guideLink(t.guide, 'x') ? ` More in the full guide: ${guideLink(t.guide, `${t.type.toLowerCase()} ${t.guide === 'charade-clues' ? 'clues' : 'indicators'}`)}.` : ''}</p>
+<p class="small">${esc(t.watch)}${t.guide && guideLink(t.guide, 'x') ? ` More in the full guide: ${guideLink(t.guide, `${t.type.toLowerCase()} ${t.guide.endsWith('-clues') ? 'clues' : 'indicators'}`)}.` : ''}</p>
 ${ex.map(example).join('\n')}`;
     }).join('\n');
 
