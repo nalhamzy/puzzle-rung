@@ -13,7 +13,7 @@ The first idea was hint pages for other companies' daily games. Their terms forb
 ## Commands
 
 ```
-node --test                                  # 20 tests, about 8 s, no network
+node --test                                  # 22 tests, about 8 s, no network
 node src/build.mjs                           # writes dist/ for "now" (04:00 UTC rollover)
 NOW=2027-01-15T05:00:00Z node src/build.mjs  # build as if it were another time
 OUT=some/folder node src/build.mjs           # write somewhere else

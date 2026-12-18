@@ -38,6 +38,24 @@ for (const when of ['2026-12-11T14:30:00Z', '2027-03-01T05:00:00Z']) {
   });
 }
 
+test('sitemap dates follow the content; home links the live guides and the last days', () => {
+  const at = (when) => {
+    const out = tmp();
+    try {
+      assert.ok(build({ now: new Date(when), out, quiet: true }).ok);
+      const xml = fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8');
+      const dates = new Map([...xml.matchAll(/<loc>https?:\/\/[^/]+([^<]+)<\/loc><lastmod>([^<]+)/g)].map((m) => [m[1], m[2]]));
+      return { dates, home: fs.readFileSync(path.join(out, 'index.html'), 'utf8') };
+    } finally { fs.rmSync(out, { recursive: true, force: true }); }
+  };
+  const a = at('2026-12-19T05:00:00Z'), b = at('2026-12-20T05:00:00Z');
+  const moved = [...a.dates.keys()].filter((p) => a.dates.get(p) !== b.dates.get(p));
+  assert.deepEqual(moved.sort(), ['/', '/archive/', '/crown/', '/cryptic-clue/']);
+  assert.ok(a.home.includes('href="/guides/hidden-word-clues/"') && a.home.includes('href="/crown/2026-12-18/"') && a.home.includes('href="/cryptic-clue/2026-12-14/"'));
+  assert.ok(!a.home.includes('double-definition-clues'), 'not linked before 2026-12-23');
+  assert.ok(at('2026-12-23T05:00:00Z').home.includes('href="/guides/double-definition-clues/"'));
+});
+
 test('cryptic answers never appear in day-page titles or descriptions', () => {
   const out = tmp();
   try {

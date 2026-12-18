@@ -68,7 +68,7 @@ export function build({ now = new Date(), out = path.join(ROOT, 'dist'), quiet =
   const todayCrown = pubCrowns[pubCrowns.length - 1], todayClue = pubClues[pubClues.length - 1];
   const ctxC = { first: pubCrowns[0].date, last: todayCrown.date }, ctxQ = { first: pubClues[0].date, last: todayClue.date };
   const pages = [
-    P.homePage(todayCrown, todayCrown.ladder, todayClue, todayClue.ladder),
+    P.homePage(todayCrown, todayCrown.ladder, todayClue, todayClue.ladder, pubCrowns.slice(-6, -1).reverse(), pubClues.slice(-6, -1).reverse()),
     P.crownHub(todayCrown, pubCrowns.slice(-30).reverse(), ctxC),
     P.crypticHub(todayClue, pubClues.slice(-30).reverse()),
     P.archivePage(pubCrowns, pubClues),
@@ -132,7 +132,10 @@ export function build({ now = new Date(), out = path.join(ROOT, 'dist'), quiet =
   write('data/upcoming.json', JSON.stringify({ built: now.toISOString(), through, days: upcoming }));
   write(`${INDEXNOW_KEY}.txt`, INDEXNOW_KEY);
   write('robots.txt', `User-agent: *\nAllow: /\nDisallow: /data/\n\nSitemap: ${SITE.url}/sitemap.xml\n`);
-  const lastmod = (pg) => pg.published || (/\/(\d{4}-\d{2}-\d{2})\/$/.exec(pg.path)?.[1]) || through;
+  // Google only trusts <lastmod> if it is true: articles and static pages carry the day their text was
+  // edited, day pages their own day, and only the pages that really change every day carry today.
+  const newestGuide = liveGuides.map((g) => g.updated || g.published).sort().pop();
+  const lastmod = (pg) => pg.published || P.EDITED[pg.path] || (pg.path === '/guides/' && newestGuide) || (/\/(\d{4}-\d{2}-\d{2})\/$/.exec(pg.path)?.[1]) || through;
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((pg) => `  <url><loc>${SITE.url}${pg.path}</loc><lastmod>${lastmod(pg)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 
   log(`built ${pages.length} pages through ${through} (crown #${dayNumber(todayCrown.date)}, cryptic #${dayNumber(todayClue.date)}); buffer ${ahead} days ahead; css ${cssBytes} B`);

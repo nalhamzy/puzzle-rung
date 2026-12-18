@@ -7,6 +7,8 @@ import { boardMarkup } from './crown/board.mjs';
 import { spoilsInMeta } from './hints/check.mjs';
 
 const DIFF = ['Easy', 'Medium', 'Hard'];
+/** Day the text of each static page was last edited (its <lastmod>). CHANGE IT WHEN YOU EDIT THE PAGE. */
+export const EDITED = { '/how-to-solve-crown-puzzles/': '2026-12-12', '/about/': '2026-12-11', '/privacy/': '2026-12-12' };
 const TECH_NAME = {
   crownBlocks: 'crown blocks', lastSpot: 'last open cell', confinement: 'confinement',
   touchesAll: 'touches all', groupConfinement: 'group confinement',
@@ -157,6 +159,8 @@ function crypticGuides() {
     guideLink('how-to-solve-cryptic-crossword-clues', 'how to solve cryptic clues'),
     guideLink('cryptic-crossword-examples', 'example clues explained'),
     guideLink('cryptic-crossword-indicators', 'indicator words by clue type'),
+    guideLink('hidden-word-clues', 'hidden word clues'),
+    guideLink('double-definition-clues', 'double definition clues'),
     guideLink('charade-clues', 'charade clues'),
     guideLink('anagram-indicators', 'anagram indicators'),
     guideLink('container-indicators', 'container indicators'),
@@ -229,7 +233,7 @@ ${appCard('cryptic', 'cryptic-hub')}`;
 
 // ---------------------------------------------------------------- home
 
-export function homePage(crownP, crownLad, clue, clueLad) {
+export function homePage(crownP, crownLad, clue, clueLad, pastCrowns = [], pastClues = []) {
   const title = 'Puzzle Rung: Free Daily Logic Grid and Cryptic Clue';
   const description = 'Two free puzzles every day: a crown logic grid and a cryptic crossword clue. Stuck? Open hints one rung at a time, from a nudge to the answer.';
   const body = `<p class="kicker" id="today-date">${longDate(crownP.date)}</p>
@@ -246,6 +250,13 @@ ${crypticPlayBlock(clue)}
 <p>Every hint here is a rung on a ladder: first a nudge, then a sure step, then a stronger one, and the answer only at the top. Each rung is built from the puzzle's own solution and checked before it goes live, so it never gives away more than it says.</p>
 <div class="grid2"><div><h3>Crown grid</h3><p>Our own grids, a new size each weekday: 7×7 early in the week, 9×9 by Saturday. <a href="/crown/">About the daily grid</a>.</p></div>
 <div><h3>Cryptic clue</h3><p>One British-style cryptic clue a day, from our Cryptic Daily app. <a href="/cryptic-clue/">About the daily clue</a>.</p></div></div>
+<h2>Learn to solve them</h2>
+<ul class="list"><li><b>Crown grids:</b> <a href="/how-to-solve-crown-puzzles/">the five techniques, with pictures</a>${guideLink('star-battle-puzzle', 'Star Battle rules and a full solve') ? ` · ${guideLink('star-battle-puzzle', 'Star Battle rules and a full solve')}` : ''}</li>
+${crypticGuides() ? `<li><b>Cryptic clues:</b> ${crypticGuides()}</li>` : ''}</ul>
+${pastCrowns.length ? `<h2>The last few days</h2>
+<div class="grid2"><div><h3>Crown grids</h3><ul class="list">${pastCrowns.map((p) => `<li><a href="/crown/${p.date}/">#${dayNumber(p.date)} · ${shortDate(p.date)}</a> <span class="muted">${p.n}×${p.n} ${DIFF[p.d].toLowerCase()}</span></li>`).join('')}</ul></div>
+<div><h3>Cryptic clues</h3><ul class="list">${pastClues.map((c) => `<li><a href="/cryptic-clue/${c.date}/">#${dayNumber(c.date)} · ${shortDate(c.date)}</a> <span class="muted">${esc(c.clue)} ${esc(c.en)}</span></li>`).join('')}</ul></div></div>
+<p><a href="/archive/">Every past puzzle</a></p>` : ''}
 ${appCard('logicgrids', 'home')}
 ${appCard('cryptic', 'home')}
 ${dataScript({ crown: crownData(crownP, crownLad), cryptic: crypticData(clue, clueLad) }, 'today')}`;
