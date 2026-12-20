@@ -4,26 +4,8 @@
 // cancelled (USPTO trademark search, 2026-12-12). Our crown grid is a one-star Star Battle.
 // The worked solve uses a past easy grid only, never today's or yesterday's (a visitor whose local
 // date is still yesterday may be playing it on the home page). Origin facts come from the sources.
-import { LogicState, explain, solveSteps } from '../crown/engine.mjs';
-import { miniSvg, stepSvg } from '../pages.mjs';
+import { miniSvg, solvePictures } from '../pages.mjs';
 import { addDays } from '../dates.mjs';
-
-/** Steps of a solve, with each crown's "rules out" step merged into the step that placed it. */
-function solvePictures(p, k) {
-  const steps = solveSteps(p.n, p.regions) || [];
-  const s = new LogicState(p.n, p.regions);
-  const out = [];
-  for (let i = 0; i < steps.length; i++) {
-    const d = steps[i], nx = steps[i + 1];
-    const merge = d.place.length && nx && nx.technique === 'crownBlocks' && nx.cell === d.place[0];
-    const shown = merge ? { ...d, eliminate: nx.eliminate, focus: d.focus } : d;
-    const text = merge ? `${explain(d, p.n)} ${explain(nx, p.n)}` : explain(d, p.n);
-    out.push({ svg: stepSvg(p, s, shown, `Step ${out.length + 1}: ${text}`), text, technique: d.technique });
-    s.apply(d);
-    if (merge) { s.apply(nx); i++; }
-  }
-  return { out, solved: stepSvg(p, s, { focus: [], eliminate: [], place: [] }, `Grid #${k.dayNumber(p.date)} solved`) };
-}
 
 export default {
   slug: 'star-battle-puzzle',
@@ -39,7 +21,7 @@ export default {
     const p = k.crowns.find((x) => x.n === 7 && x.d === 0 && x.date <= cutoff) || k.crowns.find((x) => x.date <= cutoff);
     let solve = '';
     if (p) {
-      const { out, solved } = solvePictures(p, k);
+      const { out, solved } = solvePictures(p, `Grid #${k.dayNumber(p.date)} solved`);
       solve = `<h2 id="worked">A full solve, one picture at a time</h2>
 <p>This is our crown grid #${k.dayNumber(p.date)} from <a href="/crown/${p.date}/">${esc(k.longDate(p.date))}</a>, a ${p.n}×${p.n} easy grid. In our grids the stars are crowns, but the rules are the same one-star rules. Try it on that page first if you like, then follow along. In each picture a blue outline marks the cells the reason is about, a green ring is the crown being placed, red crosses are cells it rules out, and grey dots are cells already ruled out.</p>
 ${miniSvg(p, `Grid #${k.dayNumber(p.date)} before the first step`)}

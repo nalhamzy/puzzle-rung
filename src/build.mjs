@@ -72,7 +72,7 @@ export function build({ now = new Date(), out = path.join(ROOT, 'dist'), quiet =
     P.crownHub(todayCrown, pubCrowns.slice(-30).reverse(), ctxC),
     P.crypticHub(todayClue, pubClues.slice(-30).reverse()),
     P.archivePage(pubCrowns, pubClues),
-    P.techniquesPage(pubCrowns.length >= 20 ? pubCrowns : crowns.slice(0, 40)),
+    P.techniquesPage(pubCrowns.length >= 20 ? pubCrowns : crowns.slice(0, 40), crowns),
     P.aboutPage(), P.privacyPage(),
     ...pubCrowns.map((p) => P.crownDayPage(p, p.ladder, ctxC)),
     ...pubClues.map((c) => P.crypticDayPage(c, c.ladder, ctxQ)),
@@ -127,6 +127,7 @@ export function build({ now = new Date(), out = path.join(ROOT, 'dist'), quiet =
     write(rel, pg.html.replace('</style>', `${areaCss}</style>`));
   }
   for (const f of fs.readdirSync(path.join(ROOT, 'assets'))) write(path.join('assets', f), fs.readFileSync(path.join(ROOT, 'assets', f)));
+  write('favicon.ico', fs.readFileSync(path.join(ROOT, 'assets/favicon.ico'))); // browsers and Googlebot ask for this path whatever the page says
   write('assets/engine.js', fs.readFileSync(path.join(ROOT, 'src/crown/engine.mjs')));
   write('assets/board.js', fs.readFileSync(path.join(ROOT, 'src/crown/board.mjs'), 'utf8').replace("'./engine.mjs'", "'./engine.js'"));
   write('data/upcoming.json', JSON.stringify({ built: now.toISOString(), through, days: upcoming }));

@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData, vetCrown, vetClue } from '../src/build.mjs';
-import { countSolutions, gradeByLogic, isValidSolution } from '../src/crown/engine.mjs';
+import { countSolutions, gradeByLogic, isValidSolution, solveSteps } from '../src/crown/engine.mjs';
+import { TEACHING_GRID } from '../src/pages.mjs';
 import { addDays } from '../src/dates.mjs';
 
 const { crowns, clues } = loadData();
@@ -18,6 +19,14 @@ test('crown grids: one solution, logic-solvable, same level as the Dart engine',
     assert.ok(!seen.has(p.r), `${p.date}: repeats an earlier grid`);
     seen.add(p.r);
   }
+});
+
+test('the teaching grid: one solution, all five techniques, and not a daily grid', () => {
+  const { n, regions, solution } = TEACHING_GRID;
+  assert.ok(isValidSolution(n, regions, solution));
+  assert.equal(countSolutions(n, regions), 1);
+  assert.deepEqual([...new Set(solveSteps(n, regions).map((d) => d.technique))].sort(), ['confinement', 'crownBlocks', 'groupConfinement', 'lastSpot', 'touchesAll']);
+  assert.ok(!crowns.some((p) => p.r === regions.join('')));
 });
 
 test('one puzzle of each kind per day, no gaps', () => {

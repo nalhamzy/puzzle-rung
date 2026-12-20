@@ -8,7 +8,7 @@ import { spoilsInMeta } from './hints/check.mjs';
 
 const DIFF = ['Easy', 'Medium', 'Hard'];
 /** Day the text of each static page was last edited (its <lastmod>). CHANGE IT WHEN YOU EDIT THE PAGE. */
-export const EDITED = { '/how-to-solve-crown-puzzles/': '2026-12-12', '/about/': '2026-12-11', '/privacy/': '2026-12-12' };
+export const EDITED = { '/how-to-solve-crown-puzzles/': '2026-12-20', '/about/': '2026-12-11', '/privacy/': '2026-12-12' };
 const TECH_NAME = {
   crownBlocks: 'crown blocks', lastSpot: 'last open cell', confinement: 'confinement',
   touchesAll: 'touches all', groupConfinement: 'group confinement',
@@ -40,8 +40,8 @@ function edges(p, s) {
   return `<path d="${d}" stroke="#1b1b2f" stroke-width="1.2" fill="none"/><rect x="0" y="0" width="${n * s}" height="${n * s}" fill="none" stroke="#1b1b2f" stroke-width="2"/>`;
 }
 
-/** A board state with one deduction drawn on it (technique guide). */
-export function stepSvg(p, state, d, label) {
+/** A board state with one deduction drawn on it (technique guide). `axes` adds row and column numbers. */
+export function stepSvg(p, state, d, label, axes = false) {
   const { n, regions } = p, s = 10;
   let body = '';
   for (let i = 0; i < n * n; i++) {
@@ -57,7 +57,26 @@ export function stepSvg(p, state, d, label) {
     if (d.eliminate.includes(i)) body += `<path d="M${x + 2.5} ${y + 2.5}l5 5M${x + 7.5} ${y + 2.5}l-5 5" stroke="#c4161c" stroke-width="1.3"/>`;
     if (d.place.includes(i)) body += `<circle cx="${x + s / 2}" cy="${y + s / 2}" r="3.6" fill="none" stroke="#1f7a3a" stroke-width="1.4"/>`;
   }
-  return `<svg class="diagram" viewBox="-1 -1 ${n * s + 2} ${n * s + 2}" role="img" aria-label="${esc(label)}">${body}</svg>`;
+  if (axes) for (let i = 0; i < n; i++) body += `<text x="${i * s + s / 2}" y="-2" text-anchor="middle" font-size="5" fill="currentColor">${i + 1}</text><text x="-4" y="${i * s + s / 2 + 1.8}" text-anchor="middle" font-size="5" fill="currentColor">${i + 1}</text>`;
+  const lo = axes ? -8 : -1;
+  return `<svg class="diagram" viewBox="${lo} ${lo} ${n * s + 1 - lo} ${n * s + 1 - lo}" role="img" aria-label="${esc(label)}">${body}</svg>`;
+}
+
+/** Every step of a solve as { svg, text, technique }, each crown's "rules out" step merged into the step that placed it. */
+export function solvePictures(p, solvedLabel, axes = false) {
+  const steps = solveSteps(p.n, p.regions) || [];
+  const s = new LogicState(p.n, p.regions);
+  const out = [];
+  for (let i = 0; i < steps.length; i++) {
+    const d = steps[i], nx = steps[i + 1];
+    const merge = d.place.length && nx && nx.technique === 'crownBlocks' && nx.cell === d.place[0];
+    const shown = merge ? { ...d, eliminate: nx.eliminate, focus: d.focus } : d;
+    const text = merge ? `${explain(d, p.n)} ${explain(nx, p.n)}` : explain(d, p.n);
+    out.push({ svg: stepSvg(p, s, shown, `Step ${out.length + 1}: ${text}`, axes), text, technique: d.technique });
+    s.apply(d);
+    if (merge) { s.apply(nx); i++; }
+  }
+  return { out, solved: stepSvg(p, s, { focus: [], eliminate: [], place: [] }, solvedLabel, axes) };
 }
 
 // ---------------------------------------------------------------- ladders (static HTML)
@@ -295,8 +314,35 @@ ${ds.map((d) => { const e = byDate.get(d); return `<tr><td>${weekday(d).slice(0,
   return { path: '/archive/', title, description, html: page({ path: '/archive/', title, description, nav: '/archive/', body }) };
 }
 
+/** A 5x5 made for the technique page (not a daily grid): one solution, and its solve uses all five techniques.
+ *  test/puzzles.test.mjs checks both. */
+export const TEACHING_GRID = { n: 5, regions: [...'1100212202222224222344333'].map(Number), solution: [3, 0, 2, 4, 1] };
+
+/** How often each kind of step is needed, by level, over every grid in the bank (counts only: no answers). */
+function techniqueTable(bank) {
+  const rows = [0, 1, 2].map((d) => {
+    const grids = bank.filter((p) => p.d === d);
+    if (!grids.length) return '';
+    let one = 0;
+    const need = { confinement: 0, touchesAll: 0, groupConfinement: 0 };
+    for (const p of grids) {
+      const size = new Array(p.n).fill(0);
+      for (const g of p.regions) size[g]++;
+      if (Math.min(...size) === 1) one++;
+      const used = new Set(solveSteps(p.n, p.regions).map((x) => x.technique));
+      for (const t of Object.keys(need)) if (used.has(t)) need[t]++;
+    }
+    const pc = (x) => `${Math.round((x / grids.length) * 100)}%`;
+    return `<tr><td>${DIFF[d]}</td><td>${pc(one)}</td><td>${pc(need.confinement)}</td><td>${pc(need.touchesAll)}</td><td>${pc(need.groupConfinement)}</td></tr>`;
+  }).join('');
+  return `<h2 id="how-often">Which steps will you need?</h2>
+<p>We ran our solver over all ${bank.length} daily grids we have made, published and still to come, always letting it take the easiest step it could find. The table shows the share of grids at each level that needed each kind of step at least once:</p>
+<table><tr><th>Level</th><th>Has a one-cell area</th><th>Confine&shy;ment</th><th>Touches all</th><th>Group</th></tr>${rows}</table>
+<p>So look for a one-cell area first: it is a free crown. On a hard grid, expect to need a group of two or three areas (or lines) at some point, so when the easy steps run out, look for one.</p>`;
+}
+
 /** Five techniques, each pictured at the first moment it is needed in one of our real grids. */
-export function techniquesPage(crowns) {
+export function techniquesPage(crowns, bank = crowns) {
   const want = ['crownBlocks', 'lastSpot', 'confinement', 'touchesAll', 'groupConfinement'];
   const found = {};
   for (const p of crowns) {
@@ -317,22 +363,41 @@ export function techniquesPage(crowns) {
     touchesAll: ['Touches all', 'Try a cell in your head: if a crown there would rule out every open cell of some row, column or area, that crown is impossible. Dot it.'],
     groupConfinement: ['Group confinement', 'Two areas whose open cells all sit in the same two rows will take both of those rows\' crowns, so no other area can use those rows. The same works with three areas in three lines, or lines inside areas.'],
   };
-  const title = 'How to Solve Crown Puzzles: 5 Techniques With Diagrams';
-  const description = 'The five logic steps that solve every crown grid (one-star Star Battle), from the easy blocks to group confinement, each shown on a real puzzle.';
+  const demo = solvePictures(TEACHING_GRID, 'The small grid solved', true);
+  const quiet = demo.out.findIndex((o) => o.technique === 'lastSpot'); // steps before the first crown
+  const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  const title = 'How to Solve Crown Puzzles: a Worked Grid, 5 Techniques';
+  const description = 'A small crown puzzle solved one picture at a time, then the five logic steps that solve every grid, the mistakes to avoid and what to do when stuck.';
   const body = `<h1>How to solve crown puzzles</h1>
-<p class="lead">Every daily grid here can be finished with five kinds of step, and never needs a guess. These are the same steps our "Next step" button and our hints use. Each picture is a real moment from one of our grids: blue outlines show the cells the reason is about, red crosses the cells it rules out, a green ring the crown it places.</p>
+<p class="lead">Every daily grid here can be finished with five kinds of step, and never needs a guess. These are the same steps our "Next step" button and our hints use. First comes a small grid solved from start to finish, then each step on its own.</p>
 <h2>The rules</h2>
 <p>Put one crown in every row, every column and every coloured area. Crowns never touch each other, not even at a corner. These are the classic one-star Star Battle rules, and every technique below follows from them.${guideLink('star-battle-puzzle', 'the Star Battle puzzle guide') ? ` To watch all of it come together on one grid, see ${guideLink('star-battle-puzzle', 'the Star Battle puzzle guide')}, which solves an easy 7×7 grid one picture at a time.` : ''}</p>
-${want.filter((t) => found[t]).map((t, i) => `<h2 id="${t}">${i + 1}. ${blurb[t][0]}</h2>
+<h2 id="worked">A small grid, solved step by step</h2>
+<p>This 5×5 grid has one solution, and it needs all five techniques. Try it on paper first. It has ${COUNT[TEACHING_GRID.n]} rows, ${COUNT[TEACHING_GRID.n]} columns and ${COUNT[TEACHING_GRID.n]} areas, so it takes ${COUNT[TEACHING_GRID.n]} crowns.</p>
+${stepSvg(TEACHING_GRID, new LogicState(TEACHING_GRID.n, TEACHING_GRID.regions), { focus: [], eliminate: [], place: [] }, 'A 5 by 5 crown grid with five coloured areas, before the first step', true)}
+<p>In the pictures below, a blue outline marks the cells the reason is about, a red cross is a cell that step rules out, a green ring is the crown it places, and grey dots are cells already ruled out. The numbers count rows down and columns across.</p>
+<ol class="list">${demo.out.map((o) => `<li><p><b><a href="#${o.technique}">${blurb[o.technique][0]}</a>.</b> ${esc(o.text)}</p>${o.svg}</li>`).join('\n')}</ol>
+<p><b>Solved.</b> One crown in every row, column and area, and no two touching:</p>
+${demo.solved}
+<p>Look at how it went: the first ${COUNT[quiet]} steps placed no crown at all. They only crossed cells out, and then all ${COUNT[TEACHING_GRID.n]} crowns fell one after another. That is normal. When you can't see where a crown goes, look for where one can't.</p>
+<h2>The five techniques, one by one</h2>
+<p>Each picture here is a real moment from one of our daily grids.</p>
+${want.filter((t) => found[t]).map((t, i) => `<h3 id="${t}">${i + 1}. ${blurb[t][0]}</h3>
 <p>${esc(blurb[t][1])}</p>
 ${found[t].svg}
 <p class="small muted">From <a href="/crown/${found[t].p.date}/">grid #${dayNumber(found[t].p.date)}</a>: ${esc(found[t].text)}</p>`).join('\n')}
 <h2>Order of attack</h2>
-<ol class="list"><li>Look for tiny areas and areas squeezed into one row or column (confinement).</li><li>Every time you place a crown, dot everything it blocks.</li><li>Scan rows, columns and areas for a last open cell.</li><li>When nothing is left, test cells that touch a nearly full area (touches all).</li><li>On hard grids, look for two or three areas that share the same lines (group confinement).</li></ol>
+<ol class="list"><li>Look for an area with a single cell: its crown is free. Then look for areas squeezed into one row or column (confinement).</li><li>Every time you place a crown, dot everything it blocks.</li><li>Scan rows, columns and areas for a last open cell.</li><li>When nothing is left, test cells that touch a nearly full area (touches all).</li><li>On hard grids, look for two or three areas that share the same lines (group confinement).</li></ol>
+${techniqueTable(bank)}
+<h2>Common mistakes</h2>
+<ul class="list"><li><b>Two crowns touching at a corner.</b> Rows, columns and areas can all look right while two crowns sit diagonally next to each other. Dot all eight cells around every crown.</li>
+<li><b>Dotting only the area.</b> A new crown closes its whole row and its whole column too.</li>
+<li><b>Reading areas but not lines.</b> The small grid above starts from a row: every cell of row 3 is in one area. Check rows and columns as well as areas.</li>
+<li><b>Guessing.</b> A wrong guess often looks fine until the last two crowns. If you did guess, clear back to the last crown you can give a reason for.</li></ul>
 <h2>Questions</h2>
-<h3>Which technique should I look for first?</h3><p>Confinement: tiny areas and areas squeezed into one row or column. Then dot everything each new crown blocks, and scan for a last open cell.</p>
+<h3>Which technique should I look for first?</h3><p>A one-cell area, which is a crown straight away, then confinement: areas squeezed into one row or column. Dot everything each new crown blocks, and scan for a last open cell.</p>
 <h3>Do I ever need to guess?</h3><p>No. Every grid here has exactly one solution, and a solver checked that these five kinds of step reach it. If you are stuck, a sure step exists that you haven't seen yet.</p>
-<h3>Why do the late-week grids feel harder?</h3><p>They are bigger (9×9 on Friday and Saturday), and the hard grids (Thursday and Saturday) tend to need touches all or group confinement, which ask you to look at several areas at once.</p>
+<h3>Why do the late-week grids feel harder?</h3><p>They are bigger (9×9 on Friday and Saturday), and the hard grids (Thursday and Saturday) need group confinement, which asks you to look at two or three areas at once.</p>
 <h3>Where can I practise?</h3><p>Monday's 7×7 easy grids are the gentlest. Every past grid is in the <a href="/archive/">archive</a>, each with its own hint ladder.</p>
 <p><a class="btn p" href="/crown/">Try today's grid</a></p>
 ${appCard('logicgrids', 'how-to')}`;
